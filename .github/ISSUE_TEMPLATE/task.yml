@@ -1,0 +1,19 @@
+name: Task
+description: Track setup, implementation, analysis, or submission work.
+title: "[Task] "
+labels: []
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: State the concrete outcome this issue should produce.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: List the files, commands, or evidence that will close the issue.
+    validations:
+      required: true

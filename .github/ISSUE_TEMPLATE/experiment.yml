@@ -1,0 +1,25 @@
+name: Experiment
+description: Register a controlled run or analysis before starting it.
+title: "[Experiment] "
+labels: []
+body:
+  - type: textarea
+    id: hypothesis
+    attributes:
+      label: Hypothesis
+    validations:
+      required: true
+  - type: textarea
+    id: protocol
+    attributes:
+      label: Protocol
+      description: Include the config, seeds, budgets, fixed factors, and evaluation plan.
+    validations:
+      required: true
+  - type: textarea
+    id: outputs
+    attributes:
+      label: Expected outputs
+      description: List result files, tables, figures, or videos.
+    validations:
+      required: true
