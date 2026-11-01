@@ -25,12 +25,65 @@ The handbook specifies:
 - evaluation on 6x6 and zero-shot on 8x8;
 - checkpoints and evaluation every 50,000 steps.
 
-The exact package versions, upstream commit, hardware, seeds, and final modification will be frozen in the repository before the reported runs.
+The shared software environment is documented in
+[`docs/ENVIRONMENT.md`](docs/ENVIRONMENT.md). The final environment, experiment
+configuration, seeds, and modification will be frozen before the reported runs.
+
+## Environment setup
+
+Install Conda or Miniforge, clone this repository, and run from its root:
+
+```bash
+conda env create --file environment.yml
+```
+
+That single command installs Python 3.11, CPU PyTorch 2.5.1, MiniGrid 3.1.0,
+Gymnasium 1.2.2, Stable-Baselines3 2.7.1, the analysis/video tools, and the local
+project package. The YAML is the complete environment definition, with no fixed
+Ubuntu release or CUDA requirement. No C++ compilation is needed.
+
+Activate the environment:
+
+```bash
+conda activate aiaa4220-minigrid
+```
+
+See [`docs/ENVIRONMENT.md`](docs/ENVIRONMENT.md) for compatibility and
+reproducibility details. `pyproject.toml` only describes the local Python package.
+
+## Run the baseline smoke experiment
+
+After activating the environment, run:
+
+```bash
+python -m aiaa_minigrid.train --config configs/ppo_baseline_smoke.json
+```
+
+This trains seed 0 for 10,240 environment steps on DoorKey 6x6, using the official
+MiniGrid CNN with 128 output features, `ImgObsWrapper`, `normalize_images=False`,
+and SB3 PPO's default optimization settings. It runs on CPU with one PyTorch
+thread. The smoke configuration evaluates and saves a checkpoint every 2,048
+steps, then evaluates the reloaded final policy on five fixed episodes each of
+6x6 and 8x8.
+
+Each invocation creates a new directory under `runs/` containing the effective
+configuration, package/source metadata, training CSV/TensorBoard logs,
+checkpoints, `final_model.zip`, per-episode `evaluation.csv`, and `summary.json`.
+Use `--seed`, `--total-steps`, or `--output-dir` to override those settings; an
+existing output directory is never overwritten.
+
+This configuration checks that the baseline runs; it is not the required
+three-seed, 1,000,000-step reproduction. Stock SB3 finishes complete rollouts and
+can exceed an arbitrary requested step count; the summary records actual steps.
+The smoke budget is exactly five full rollouts. Exact course-budget scheduling
+and the frozen full evaluation protocol still need to be completed before
+reported experiments.
 
 ## Repository map
 
 ```text
 configs/       Experiment configurations and fixed evaluation episode seeds
+repos/         Upstream source snapshots included in this repository
 src/           Reusable training, evaluation, metrics, and rollout code
 results/       Raw results, summaries, and generated figures
 artifacts/     Videos and optional large checkpoints
@@ -38,6 +91,12 @@ report/        Written report source and exports
 slides/        Presentation source and exports
 docs/          Protocol, decisions, contributions, and AI-use records
 ```
+
+`repos/Minigrid/` includes the official MiniGrid v3.1.0 source snapshot, including
+its README and license. It is stored as ordinary files in this repository, so a
+normal clone includes it without a separate checkout or submodule command.
+The upstream URL and commit are recorded in
+[`docs/REPRODUCIBILITY.md`](docs/REPRODUCIBILITY.md#upstream-sources).
 
 ## Collaboration rules
 
@@ -49,7 +108,12 @@ docs/          Protocol, decisions, contributions, and AI-use records
 
 ## Current status
 
-This is the initial project scaffold. The next setup step is to confirm the Python and dependency versions, implement the official baseline, and run a short smoke test before any full-budget experiment.
+The repository contains the initial scaffold, third-party source conventions,
+and a complete shared environment definition. See
+[`docs/ENVIRONMENT_VALIDATION.md`](docs/ENVIRONMENT_VALIDATION.md) for installation
+and compatibility evidence. The official CNN/PPO baseline has completed a
+10,240-step smoke run, including checkpoint reload and final evaluation.
+Full-budget reproduction and three-seed reporting remain pending.
 
 ## Official references
 

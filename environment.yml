@@ -1,0 +1,29 @@
+# Complete shared environment. Run from the repository root:
+#   conda env create --file environment.yml
+# Conda selects the system libraries for the host; no Ubuntu/CUDA/build hash pins.
+name: aiaa4220-minigrid
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.11
+  - pip=25.3
+  - setuptools=80.9.0
+  # Precompiled CPU build; no GPU driver, CUDA toolkit, or C++ compiler required.
+  - pytorch=2.5.1=cpu*
+  - numpy=1.26.4
+  - pip:
+      - --index-url https://pypi.org/simple
+      - "--only-binary=:all:"
+      - minigrid==3.1.0
+      - gymnasium==1.2.2
+      - stable-baselines3==2.7.1
+      - pygame-ce==2.5.6
+      - pandas==2.2.3
+      - matplotlib==3.10.7
+      - tensorboard==2.20.0
+      - imageio==2.37.0
+      - imageio-ffmpeg==0.6.0
+      - pytest==8.4.2
+      # Install this repository's Python package as part of the same command.
+      - -e .
