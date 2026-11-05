@@ -1,6 +1,13 @@
 # AIAA 4220 MiniGrid Simulation Project
 
-A shared workspace for the AIAA 4220 final simulation project. The current track is **MiniGrid**. The repository is intentionally method agnostic: the baseline, primary modification, and final hypothesis will be recorded after the team completes the setup and confirms the course constraints.
+A shared workspace for the AIAA 4220 final simulation project, **MiniGrid** track.
+The baseline is the official-tutorial CNN with Stable-Baselines3 PPO on DoorKey.
+The team has selected a **recurrent policy** as the primary improvement, under
+the handbook's memory option. Baseline training is implemented; the recurrent
+architecture and implementation remain to be completed.
+
+The comparison rules and working hypothesis are recorded in
+[`docs/EXPERIMENT_PROTOCOL.md`](docs/EXPERIMENT_PROTOCOL.md).
 
 ## Project scope
 
@@ -14,7 +21,7 @@ The repository will hold:
 
 The course handbook is stored at [`docs/AIAA4220_Final_Simulation_Project_Handbook.docx.pdf`](docs/AIAA4220_Final_Simulation_Project_Handbook.docx.pdf).
 
-## Planned MiniGrid track baseline
+## Baseline protocol
 
 The handbook specifies:
 
@@ -22,16 +29,31 @@ The handbook specifies:
 - partial image observations wrapped with `ImgObsWrapper`;
 - Stable-Baselines3 PPO and the official MiniGrid feature extractor;
 - 1,000,000 environment steps per seed and three seeds;
-- evaluation on 6x6 and zero-shot on 8x8;
+- final evaluation on 100 episodes each of 6x6 and zero-shot 8x8 per seed;
 - checkpoints and evaluation every 50,000 steps.
 
-The shared software environment is documented in
-[`docs/ENVIRONMENT.md`](docs/ENVIRONMENT.md). The final environment, experiment
-configuration, seeds, and modification will be frozen before the reported runs.
+Our formal configuration uses training seeds **0, 1, and 2**, CPU execution,
+one training environment, and one PyTorch thread. It also evaluates the initial
+policy and uses 100 development episodes at each scheduled 6x6 evaluation.
+Development episode seeds are `1000000-1000099`; final-test seeds are
+`2000000-2000099`, shared across methods and training seeds. These are protocol
+choices in addition to the handbook requirements.
+
+Configuration files:
+
+- [`configs/ppo_baseline.json`](configs/ppo_baseline.json): formal baseline.
+- [`configs/eval_seeds.json`](configs/eval_seeds.json): fixed evaluation lists.
+- [`configs/ppo_baseline_smoke.json`](configs/ppo_baseline_smoke.json): short
+  installation check.
+
+See [`configs/README.md`](configs/README.md) for field definitions. Commit the
+configuration, relevant code, and protocol before reported experiments; retain
+the actual installed environment and run metadata.
 
 ## Environment setup
 
-Install Conda or Miniforge, clone this repository, and run from its root:
+Use a terminal with Conda available and enter the repository root (the directory
+containing this README and `environment.yml`). For a new project environment:
 
 ```bash
 conda env create --file environment.yml
@@ -51,6 +73,26 @@ conda activate aiaa4220-minigrid
 See [`docs/ENVIRONMENT.md`](docs/ENVIRONMENT.md) for compatibility and
 reproducibility details. `pyproject.toml` only describes the local Python package.
 
+If an equivalent project environment already exists under another name, activate
+that environment instead; the validated Windows host uses `conda activate
+minigrid`. Check that the terminal uses the intended interpreter:
+
+```bash
+python --version
+python -c "import sys; print(sys.executable)"
+python -m pip check
+```
+
+The target Python version is 3.11.x. Linux/WSL installation validation and
+Windows Conda runtime evidence are documented in
+[`docs/ENVIRONMENT_VALIDATION.md`](docs/ENVIRONMENT_VALIDATION.md). The Windows
+checks validate the installed runtime; they do not establish that every
+platform's installation procedure is identical.
+
+The Python commands below work in PowerShell or Bash after environment
+activation. Run them from the repository root. Quote paths containing spaces;
+use Windows paths in PowerShell and Linux paths in WSL.
+
 ## Run the baseline smoke experiment
 
 After activating the environment, run:
@@ -66,27 +108,128 @@ thread. The smoke configuration evaluates and saves a checkpoint every 2,048
 steps, then evaluates the reloaded final policy on five fixed episodes each of
 6x6 and 8x8.
 
-Each invocation creates a new directory under `runs/` containing the effective
-configuration, package/source metadata, training CSV/TensorBoard logs,
-checkpoints, `final_model.zip`, per-episode `evaluation.csv`, and `summary.json`.
-Use `--seed`, `--total-steps`, or `--output-dir` to override those settings; an
-existing output directory is never overwritten.
+Running `python -m aiaa_minigrid.train` without arguments selects this same
+smoke configuration. A zero success rate in a short check does not itself
+indicate an installation failure. Check that the run completes, parameters
+remain finite and change, and checkpoint reload succeeds.
 
-This configuration checks that the baseline runs; it is not the required
-three-seed, 1,000,000-step reproduction. Stock SB3 finishes complete rollouts and
-can exceed an arbitrary requested step count; the summary records actual steps.
-The smoke budget is exactly five full rollouts. Exact course-budget scheduling
-and the frozen full evaluation protocol still need to be completed before
-reported experiments.
+### Validate the formal training path
+
+When validating a new installation or changes to budget/evaluation code, use:
+
+```bash
+python -m aiaa_minigrid.train --config configs/ppo_baseline.json --seed 0 --total-steps 4672
+python -m aiaa_minigrid.train --config configs/ppo_baseline.json --seed 0 --total-steps 51776
+```
+
+The first command checks two 2,048-step rollouts plus a final 576-step update.
+The second additionally exercises the 50,000-step checkpoint and evaluation:
+at that boundary, `policy_update_step` should be 49,152. At the end of each
+run, `actual_steps` and `policy_update_step` should equal the requested budget.
+Both runs retain 100 episodes per evaluation, so evaluation can take longer
+than the short training itself.
+
+Changing the budget with `--total-steps` labels the run `purpose: validation`.
+These checks do not count toward the three formal baseline runs.
+
+## Run the full baseline
+
+Run the following commands sequentially, checking each finishes successfully
+before starting the next:
+
+```bash
+python -m aiaa_minigrid.train --config configs/ppo_baseline.json --seed 0
+python -m aiaa_minigrid.train --config configs/ppo_baseline.json --seed 1
+python -m aiaa_minigrid.train --config configs/ppo_baseline.json --seed 2
+```
+
+Each command starts a fresh model and trains exactly 1,000,000 steps. The
+`training_seeds` list in the JSON does not automatically launch all three runs.
+Keep the same configuration for all seeds, and retain any completed formal
+run rather than selecting the best of repeated attempts.
+
+`BudgetedPPO` preserves the baseline PPO settings and handles the final short
+rollout: `488 * 2048 + 576 = 1000000`. At intermediate evaluation boundaries,
+the current policy may not yet incorporate all collected transitions; both
+`checkpoint_step` and `policy_update_step` are logged. The final checkpoint and
+evaluations occur after the final parameter update.
+
+For one completed formal run, expect:
+
+- `requested_steps = actual_steps = policy_update_step = 1000000`.
+- 20 checkpoints at 50,000-step intervals, plus `final_model.zip`.
+- 21 development curve points, including step 0 and step 1,000,000.
+- 2,300 evaluation rows: 2,100 development episodes and 200 final-test episodes.
+- Final success rates, mean returns, successful-step medians, normalized
+  development AUC, and steps to first 80% development success in `summary.json`.
+
+Final tests use the final policy, not the best intermediate checkpoint. A
+missing successful-step median or unreached 80% threshold is stored as `null`.
+Evaluate all three training seeds before reporting a mean and sample standard
+deviation. The full metric definitions are in the experiment protocol.
+
+### Command-line options and paths
+
+| Option | Behavior |
+|---|---|
+| `--config PATH` | Select a configuration; the default is the smoke configuration. Relative paths are tried from the working directory, then the repository root. |
+| `--seed N` | Select one training seed; the formal configuration permits 0, 1, and 2. |
+| `--total-steps N` | Override the training budget for validation. Exact-budget runs reject a final rollout containing only one transition. |
+| `--output-dir PATH` | Select a new output directory. Relative output paths use the working directory. Existing directories are never overwritten. |
+
+The `eval_seeds_file` inside a configuration is resolved relative to that
+configuration's directory. The current CLI has no resume option: rerunning a
+command starts a new model and a new run, not a continuation of a checkpoint.
+
+## Inspect and retain outputs
+
+By default, each invocation writes a unique directory under the repository's
+`runs/`, for example:
+
+```text
+runs/ppo_<UTC_timestamp>_seed0/
+  config.json              Effective configuration, including CLI overrides
+  eval_seeds.json          Exact evaluation episode lists used
+  metadata.json            Versions, hardware, Git state, and source/config hashes
+  train.monitor.csv        Training-episode rewards and lengths
+  progress.csv             PPO training diagnostics
+  events.out.tfevents.*     TensorBoard training logs
+  evaluation.csv           All development and final-test episode results
+  learning_curve.csv       Per-checkpoint development metrics
+  summary.json             Per-run metrics and verification flags
+  final_model.zip          Final model after the last update
+  checkpoints/             Periodic and final model checkpoints
+```
+
+Read `summary.json` for a quick result check. Filter `evaluation.csv` by
+`eval_split` and `env_id` to distinguish development results from final 6x6 and
+8x8 tests. `learning_curve.csv` is the source for success-rate curves;
+TensorBoard currently contains the PPO training diagnostics:
+
+```bash
+tensorboard --logdir runs
+```
+
+Open the local address printed by TensorBoard. Training time excludes evaluation
+but includes training-loop logging/checkpoint overhead; the summary records
+evaluation time and overall workflow time separately.
+
+The root `.gitignore` excludes `runs/`, logs, and generated files under
+`results/` and `artifacts/`. README files and `.gitkeep` placeholders in those
+directories remain tracked. Source, configuration, environment, and documentation
+files are shared through Git. A push does not back up or share the ignored
+outputs: retain them locally and arrange a separate transfer for teammates and
+the course submission.
 
 ## Repository map
 
 ```text
 configs/       Experiment configurations and fixed evaluation episode seeds
 repos/         Upstream source snapshots included in this repository
-src/           Reusable training, evaluation, metrics, and rollout code
-results/       Raw results, summaries, and generated figures
-artifacts/     Videos and optional large checkpoints
+src/           Baseline training, exact-budget PPO, and CNN implementation
+runs/          Complete per-run outputs (local, ignored)
+results/       Exported results, summaries, and figures (generated files ignored)
+artifacts/     Videos and model artifacts (generated files ignored)
 report/        Written report source and exports
 slides/        Presentation source and exports
 docs/          Protocol, decisions, contributions, and AI-use records
@@ -108,12 +251,27 @@ The upstream URL and commit are recorded in
 
 ## Current status
 
-The repository contains the initial scaffold, third-party source conventions,
-and a complete shared environment definition. See
-[`docs/ENVIRONMENT_VALIDATION.md`](docs/ENVIRONMENT_VALIDATION.md) for installation
-and compatibility evidence. The official CNN/PPO baseline has completed a
-10,240-step smoke run, including checkpoint reload and final evaluation.
-Full-budget reproduction and three-seed reporting remain pending.
+Status as checked on 2026-11-06:
+
+- Baseline smoke and exact-budget validation runs have completed.
+- All three formal million-step baseline runs (seeds 0, 1, and 2) have completed
+  and their raw evaluations, step counts, and checkpoint files have been checked.
+- Final 6x6 success rates are 99%, 0%, and 97%; final 8x8 success rates are 65%,
+  0%, and 20%. The three-seed means are **65.33% on 6x6** and **28.33% on 8x8**,
+  with sample standard deviations of **56.59** and **33.29 percentage points**,
+  respectively. Seed 1 remains part of the reported baseline.
+- Per-seed metrics, aggregate statistics, and initial failure observations are
+  recorded in [the baseline results](docs/ENVIRONMENT_VALIDATION.md#three-seed-baseline-results).
+- The recurrent direction is selected; its architecture, implementation, and
+  separate state-handling validation remain pending. There is no recurrent
+  training command yet.
+- Reusable cross-seed aggregation/plotting and trajectory/video export commands
+  remain to be implemented. The documented statistics have been recomputed
+  from the existing runs; this does not mean those reporting tools are complete.
+
+See [`docs/ENVIRONMENT_VALIDATION.md`](docs/ENVIRONMENT_VALIDATION.md) for the
+recorded validation evidence and local run identifiers. Generated artifacts are
+ignored and are not included in a clone.
 
 ## Official references
 

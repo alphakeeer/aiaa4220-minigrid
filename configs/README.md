@@ -33,9 +33,12 @@ both final evaluation environments. Reset each episode with its explicit seed.
 the lists. The final-test lists are shared across training seeds and methods.
 
 The formal configuration replaces the smoke configuration's `eval_seed_start`
-with the two explicit lists. The current training script still expects the old
-field and does not implement the new protocol fields. Adapt and validate the
-training/evaluation code before running this formal configuration; adding these
-files alone does not make a protocol-compliant training run available.
+with the two explicit lists. The training script supports both formats, loads
+each formal evaluation split explicitly, and enforces the formal exact budget
+through `BudgetedPPO`. A CLI budget override that changes `total_steps` marks the
+run as `purpose: validation`; it does not modify this configuration file.
+
+Run the formal configuration once per training seed. Full commands and the
+short-budget validation checks are in the [root README](../README.md#run-the-full-baseline).
 
 See `docs/EXPERIMENT_PROTOCOL.md` for metric definitions and checkpoint timing.

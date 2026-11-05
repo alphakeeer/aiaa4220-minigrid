@@ -1,12 +1,14 @@
 # Environment validation
 
-Validation date: 2026-11-01.
+Initial installation validation: 2026-11-01. Additional Windows training
+validation: 2026-11-05. Three-seed formal-run inspection completed: 2026-11-06.
 
 ## Scope
 
-The shared target is Linux x86_64. Actual installation and runtime validation
-passed on the available Ubuntu 24.04 / WSL2 host. This host is a
-test machine, not a requirement in `environment.yml`.
+The initial shared target was Linux x86_64. Installation and runtime validation
+passed on the available Ubuntu 24.04 / WSL2 host. This host is a test machine,
+not a requirement in `environment.yml`. The original checks are recorded below;
+subsequent Windows Conda runtime evidence is recorded in the final section.
 
 ## Older Linux dependency checks
 
@@ -80,3 +82,124 @@ This establishes that the baseline training and evaluation path runs. It does
 not establish task convergence or complete the course's required three-seed
 million-step comparison. The smoke run was made from an uncommitted working tree;
 its metadata records that fact, the effective configuration, and source hashes.
+
+## Windows Conda validation and formal baseline
+
+On 2026-11-05 and 2026-11-06, the user ran the baseline from Windows PowerShell in a Conda
+environment named `minigrid`. Run metadata records Python 3.11.18, PyTorch 2.5.1,
+MiniGrid 3.1.0, Gymnasium 1.2.2, Stable-Baselines3 2.7.1, NumPy 1.26.4, and
+TensorBoard 2.20.0. Training used CPU, one environment, and one PyTorch thread.
+These are runtime observations; the exact Windows environment-creation command
+was not captured, and this does not establish a fresh Windows installation test
+of the complete YAML.
+
+The user's completed runs were inspected from their local output files:
+
+| Purpose | Local run directory under `runs/` | Evidence |
+|---|---|---|
+| Final short rollout | `ppo_20261105T030710728731Z_seed0` | Exactly 4,672 steps; update sizes `[2048, 2048, 576]`; 400 evaluation records; final-model reload verified. |
+| Periodic checkpoint and short rollout | `ppo_20261105T031113624624Z_seed0` | Exactly 51,776 steps; 25 full rollouts plus 576; checkpoint at step 50,000 with `policy_update_step=49152`; 500 evaluation records. |
+| Formal baseline, seed 0 | `ppo_20261105T151501213639Z_seed0` | Exactly 1,000,000 steps; 488 full rollouts plus 576; 20 checkpoints; 21 learning-curve points; 2,300 evaluation records. |
+| Formal baseline, seed 1 | `ppo_20261105T154844375209Z_seed1` | Same exact budget and artifact counts; all 21 development evaluations and both final tests had zero successes. |
+| Formal baseline, seed 2 | `ppo_20261105T161923499229Z_seed2` | Same exact budget and artifact counts; final-test successes were 97/100 on 6x6 and 20/100 on 8x8. |
+
+For these runs, inspection checked the saved step counters, configuration and
+seed hashes, explicit per-episode seeds, raw episode outcomes, and checkpoint
+archive integrity. The training program also verified finite changed policy
+parameters and exact parameter restoration after final-model reload.
+
+### Three-seed baseline results
+
+The following results were checked on 2026-11-06 against the three formal runs
+above. They use the final, post-update policies and the same 100 final-test
+episode seeds per environment. There are 6,900 evaluation records across the
+three runs, including development evaluations; only 600 are final-test records.
+
+| Training seed | Test environment | Success | Mean return | Median successful steps |
+|---|---|---:|---:|---:|
+| 0 | 6x6 | 99/100 (99%) | 0.959725 | 12 |
+| 1 | 6x6 | 0/100 (0%) | 0.000000 | N/A |
+| 2 | 6x6 | 97/100 (97%) | 0.939450 | 12 |
+| 0 | 8x8 | 65/100 (65%) | 0.634377 | 16 |
+| 1 | 8x8 | 0/100 (0%) | 0.000000 | N/A |
+| 2 | 8x8 | 20/100 (20%) | 0.194895 | 17 |
+
+`N/A` represents the saved JSON `null`: no successful episode exists for that
+seed/environment. It is not a zero-step success and is not imputed as zero.
+
+| Training seed | Normalized development AUC | First >=80% development success | Training time (s) | Evaluation time (s) | Workflow time (s) |
+|---|---:|---|---:|---:|---:|
+| 0 | 0.7285 | 200,000 steps | 1202.79 | 100.43 | 1303.42 |
+| 1 | 0.0000 | Not reached within budget | 1223.99 | 326.88 | 1551.04 |
+| 2 | 0.6370 | 300,000 steps | 1139.47 | 131.80 | 1271.43 |
+
+The 80% threshold was reached in **2 of 3 runs**. These are first observed
+crossings at 50,000-step resolution, not evidence that performance subsequently
+stayed above 80%. AUC is the trapezoidal area under the 6x6 development success
+curve from 0 to 1,000,000 steps, divided by 1,000,000. Training time excludes
+evaluation but includes training-loop logging/checkpoint overhead; workflow
+time also includes final saving/reloading and other surrounding work.
+
+### Aggregate statistics
+
+Each seed contributes one equally weighted metric. Values below are the mean
+and sample standard deviation across **three training seeds**, computed from
+unrounded values with `ddof=1` (Python `statistics.stdev`). Success-rate means
+are percentages; their standard deviations are percentage points. These are
+not confidence intervals, and evaluation episodes are not treated as independent
+training runs. The failed seed 1 is retained in every applicable aggregate.
+
+| Metric | Three-seed mean | Sample standard deviation |
+|---|---:|---:|
+| Final 6x6 success (%) | 65.33 | 56.59 |
+| Final 8x8 success (%) | 28.33 | 33.29 |
+| Final 6x6 mean return | 0.633058 | 0.548338 |
+| Final 8x8 mean return | 0.276424 | 0.324952 |
+| Normalized development AUC | 0.455167 | 0.396832 |
+| Training time (s) | 1188.75 | 43.98 |
+| Evaluation time (s) | 186.37 | 122.69 |
+| Workflow time (s) | 1375.30 | 153.03 |
+
+Successful-step medians and threshold-crossing times remain per-seed values
+above, with missing outcomes explicitly shown. No three-seed mean is reported
+by silently excluding the failed run for those metrics.
+
+### Observations and interpretation
+
+- **Learning varies strongly with training seed.** Seeds 0 and 2 achieved high
+  final 6x6 success; seed 1 did not. The best run's 99% does not represent the
+  three-seed baseline result.
+- **Seed 1 did not establish reliable task completion.** Its training monitor
+  contains 2,778 completed episodes and only three successes, ending at training
+  steps 20,500, 73,413, and 119,401. None succeeded afterward. Every scheduled
+  development evaluation had zero successes. All final-test episodes timed out:
+  360 steps on 6x6 and 640 on 8x8. There is no observed period of high evaluation
+  performance followed by collapse.
+- **High 6x6 success did not ensure similar transfer.** Seeds 0 and 2 differ by
+  only 2 percentage points on 6x6, but by 45 percentage points on 8x8. Seed 2
+  also learned later: development success was 13% at 250,000 steps and 88% at
+  300,000, versus seed 0's 83% at 200,000 steps.
+- **Mechanism remains a hypothesis.** Seed 1's scarce positive rewards and
+  decreasing policy entropy are consistent with exploration/learning difficulty
+  under sparse rewards. They do not establish a specific failed action pattern,
+  prove that missing memory is the cause, or show that recurrence will solve it.
+  Representative trajectories and the planned controlled recurrent comparison
+  are still needed.
+
+### Comparability and remaining work
+
+The three recorded source-hash dictionaries, core package versions, and
+evaluation seed lists match. Effective configurations differ only in the
+training seed. Git commits and dirty flags differ and are preserved in
+[`REPRODUCIBILITY.md`](REPRODUCIBILITY.md#formal-baseline-run-provenance);
+matching source hashes support the code comparison despite those Git-state
+differences.
+
+These tables document checked numerical results. Reusable aggregation and
+plot-generation commands, trajectory/video export, and the recurrent experiments
+remain pending. This is completion of baseline training and evaluation, not
+completion of the entire course submission.
+
+The local run directories are ignored by Git; a clone does not include their
+logs, raw results, or model files. Preserve the originals and transfer the
+required artifacts separately. Reproduction commands are in the root README.

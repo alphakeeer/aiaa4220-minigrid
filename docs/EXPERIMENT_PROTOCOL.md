@@ -5,12 +5,15 @@ It follows Sections 2 and 3.1 of the course handbook. The seed values, evaluatio
 split, metric definitions, and uncertainty method below are team protocol
 choices; they are not additional requirements imposed by the handbook.
 
-Last updated: 2026-11-05.
+Last updated: 2026-11-06.
 
 Status: the baseline training path has passed 4,672-step and 51,776-step
 validation runs on Windows, including exact-budget updates, fixed-seed
-evaluation, checkpoint saving, and final-model reload. These checks do not
-establish full-budget reproduction or convergence. The team has selected a
+evaluation, checkpoint saving, and final-model reload. Formal 1,000,000-step
+baseline runs for seeds 0, 1, and 2 are now complete and checked; per-seed results
+and sample-standard-deviation summaries are recorded in
+[`ENVIRONMENT_VALIDATION.md`](ENVIRONMENT_VALIDATION.md#three-seed-baseline-results).
+The three runs include one with zero final success. The team has selected a
 recurrent policy as the primary modification; its implementation details remain
 to be fixed. The earlier 10,240-step smoke run is also an installation check,
 not a reported full-budget experiment. Freeze and commit
@@ -245,7 +248,9 @@ reload. The latter also verified the 50,000-step checkpoint with
 `runs/ppo_20261105T031113624624Z_seed0/`; these ignored local artifacts are not
 included by a repository clone.
 
-Three-seed full-budget results still need to be completed and checked.
-Aggregation, plots, and video/trajectory export remain necessary for reporting.
+Three-seed full-budget training and evaluation are complete and checked. The
+documented statistics include seed 1's zero-success result. Reusable aggregation
+and plot-generation scripts, plus video/trajectory export, remain necessary for
+reporting; documented arithmetic does not imply those tools are implemented.
 The recurrent method is selected but has not been implemented or validated;
 its state handling, exact budget, and checkpoint reload need their own checks.

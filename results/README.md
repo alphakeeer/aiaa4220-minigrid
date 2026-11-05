@@ -12,3 +12,10 @@ root `.gitignore`, as are run logs, model checkpoints, figures, and videos in
 Keep these local outputs for analysis and the course submission; pushing code
 does not back them up or share them with teammates. Share the required result
 files separately when preparing the submission.
+
+The checked three-seed baseline metrics and analysis are recorded in
+[`docs/ENVIRONMENT_VALIDATION.md`](../docs/ENVIRONMENT_VALIDATION.md#three-seed-baseline-results).
+Run identifiers and Git-state provenance are recorded in
+[`docs/REPRODUCIBILITY.md`](../docs/REPRODUCIBILITY.md#formal-baseline-run-provenance).
+The original data currently remain under the three listed `runs/` directories;
+reusable export, aggregation, and plot-generation commands are still pending.
