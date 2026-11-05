@@ -7,10 +7,13 @@ choices; they are not additional requirements imposed by the handbook.
 
 Last updated: 2026-11-05.
 
-Status: the baseline protocol and formal configuration files are specified, but
-supporting code still needs to be implemented and validated. The primary
-modification has not yet been selected. The existing 10,240-step smoke run is
-an installation check, not a reported full-budget experiment. Freeze and commit
+Status: the baseline training path has passed 4,672-step and 51,776-step
+validation runs on Windows, including exact-budget updates, fixed-seed
+evaluation, checkpoint saving, and final-model reload. These checks do not
+establish full-budget reproduction or convergence. The team has selected a
+recurrent policy as the primary modification; its implementation details remain
+to be fixed. The earlier 10,240-step smoke run is also an installation check,
+not a reported full-budget experiment. Freeze and commit
 the applicable configuration and protocol before reported runs; record later
 changes in `docs/DECISIONS.md`.
 
@@ -77,8 +80,11 @@ For the baseline, collect 488 complete 2,048-step rollouts (999,424 transitions)
 then one 576-step rollout and perform its PPO update. The final batch requires
 correct rollout-buffer sizing, return/advantage computation, and bootstrapping;
 do not pad the buffer, exceed the budget, or stop before training on the final
-collected batch. This scheduling extension is pending implementation and
-validation. Apply equivalent exact-budget accounting to the modified method.
+collected batch. This scheduling extension is implemented in
+`src/aiaa_minigrid/budgeted_ppo.py` and has passed short-budget validation,
+including the final 576-step update. Apply equivalent exact-budget accounting
+to the recurrent method; its sequence and state handling require separate
+validation.
 
 At intermediate 50,000-step boundaries, save and evaluate the policy available
 at that exact interaction count. A boundary may fall inside a rollout, so also
@@ -109,26 +115,46 @@ exploration must be disclosed separately from the primary comparison.
 
 ## Primary modification
 
-- Method name: pending team selection. No modification is currently designated.
-  Choose one handbook option: curriculum, memory, exploration, representation,
-  or training randomization for generalization. An equivalent option outside
-  that menu requires the handbook's written instructor approval.
-- Hypothesis: pending method selection. Before modified runs, state the expected
-  direction of change in one named metric, the mechanism, and a possible
-  trade-off. A negative result is acceptable; improvement is not assumed.
-- Exactly one changed factor: pending method selection. Specify the changed
-  component and all associated parameters before running the primary comparison.
+- Method name: recurrent policy (team decision, 2026-11-05), corresponding to
+  the handbook's memory improvement option. Compare the feed-forward CNN/PPO
+  baseline with a PPO policy that uses recurrent memory over observation history.
+- Hypothesis: the working hypothesis is that recurrent memory will improve
+  final 6x6 success rate under the same 1,000,000-step budget by retaining useful
+  information from earlier partial observations, such as previously seen key
+  or door locations. Evaluate 8x8 zero-shot success as a secondary outcome.
+  Additional parameters and sequence processing may increase training time or
+  make learning harder; improved performance is a hypothesis, not an assumption.
+  Freeze this hypothesis with the recurrent configuration before modified runs.
+- Exactly one changed factor: replace the feed-forward policy with a recurrent
+  policy using the same partial observations and CNN feature extractor. Choose
+  and record the recurrent cell, placement, hidden size, layer count, and
+  actor/critic state-sharing design before implementation is frozen. No recurrent
+  cell type or implementation library has been selected yet. Frame stacking,
+  curriculum, intrinsic rewards, and training randomization are not part of this
+  primary intervention.
 - Fixed factors: training budget, training seeds, evaluation episode lists,
   evaluation code, deterministic evaluation, final-model selection, original
   evaluation rewards, logging, and metric definitions. Keep architecture, PPO
   settings, training observations, and training environments fixed except where
-  an explicitly documented change is necessary for the selected intervention.
+  an explicitly documented change is necessary for recurrent sequence learning.
+  Record those differences and both models' parameter counts; avoid attributing
+  any observed benefit exclusively to memory without supporting evidence.
 - Planned ablations, if any: none designated. If added, define them before
   execution, label them separately, and retain one primary comparison.
 
-Only this section's method-specific decisions remain open. They must be completed
-before the modified experiments and before using final-test results to assess
-the comparison. Record the selected method and rationale in `docs/DECISIONS.md`.
+The recurrent direction is selected. Remaining decisions are the implementation
+library and version, recurrent architecture, sequence batching and unroll
+settings, and any necessary PPO-setting changes. Record these in a separate
+recurrent configuration and `docs/DECISIONS.md` before modified experiments.
+Do not use final-test results to choose among variants.
+
+Recurrent training and evaluation must carry hidden state between steps of the
+same episode and reset it at episode boundaries, including both termination and
+truncation. Each fixed-seed evaluation episode starts with a fresh hidden state;
+state must not leak between episodes, environments, or evaluation splits. An
+evaluation must not alter the training policy's active recurrent state. Adapt
+and validate the shared evaluation interface for this behavior while preserving
+the baseline's feed-forward behavior and the same metric definitions.
 
 ## Reporting
 
@@ -210,11 +236,16 @@ evaluation, and label any edited sequence or playback-speed change.
 
 ## Implementation status
 
-This protocol specifies intended behavior, not completed functionality. Before
-reported baseline runs, wire `configs/ppo_baseline.json` and the seed lists into
-the training code, validate exact-budget training including the final short rollout, unify periodic
-and final evaluation, and add the required raw logging and timing. Validate
-checkpoint reload and fixed-seed evaluation on the actual execution platform.
-Aggregation, plots, and video/trajectory export must be completed for reporting.
-The existing smoke configuration and training script do not yet implement this
-complete protocol.
+The baseline configuration and seed lists are connected to the training code.
+The 4,672-step and 51,776-step Windows validation runs exercised final short
+rollouts, initial/periodic/final evaluation, raw logging, timing, and final-model
+reload. The latter also verified the 50,000-step checkpoint with
+`policy_update_step=49152`. Validation evidence is retained locally in
+`runs/ppo_20261105T030710728731Z_seed0/` and
+`runs/ppo_20261105T031113624624Z_seed0/`; these ignored local artifacts are not
+included by a repository clone.
+
+Three-seed full-budget results still need to be completed and checked.
+Aggregation, plots, and video/trajectory export remain necessary for reporting.
+The recurrent method is selected but has not been implemented or validated;
+its state handling, exact budget, and checkpoint reload need their own checks.
