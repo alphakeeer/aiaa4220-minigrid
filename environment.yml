@@ -1,7 +1,7 @@
 # Complete shared environment. Run from the repository root:
 #   conda env create --file environment.yml
 # Conda selects the system libraries for the host; no Ubuntu/CUDA/build hash pins.
-name: aiaa4220-minigrid
+name: minigrid
 channels:
   - conda-forge
   - nodefaults
