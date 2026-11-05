@@ -11,8 +11,6 @@ env/
 .mypy_cache/
 .ruff_cache/
 .ipynb_checkpoints/
-!artifacts/checkpoints/
-!artifacts/checkpoints/.gitkeep
 
 # Experiment outputs
 runs/
@@ -20,10 +18,18 @@ logs/
 tensorboard/
 wandb/
 checkpoints/
-!artifacts/checkpoints/
-!artifacts/checkpoints/.gitkeep
-results/tmp/
-artifacts/tmp/
+*.log
+events.out.tfevents.*
+
+# Generated results and artifacts stay local. Keep directory documentation/scaffolds.
+/results/**
+!/results/**/
+!/results/**/README.md
+!/results/**/.gitkeep
+/artifacts/**
+!/artifacts/**/
+!/artifacts/**/README.md
+!/artifacts/**/.gitkeep
 
 # OS and editor
 .DS_Store
