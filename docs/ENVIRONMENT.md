@@ -14,12 +14,12 @@ conda env create --file environment.yml
 Then activate the environment to work:
 
 ```bash
-conda activate aiaa4220-minigrid
+conda activate minigrid
 ```
 
 The creation command is for a new environment. If a failed installation leaves
 this project environment behind, remove only that environment with
-`conda env remove -n aiaa4220-minigrid`, then repeat creation. Do not remove a
+`conda env remove -n minigrid`, then repeat creation. Do not remove a
 working environment containing other work.
 
 ## Python and native dependencies
@@ -85,8 +85,8 @@ installed snapshot with the run metadata, for example:
 
 ```bash
 mkdir -p results/raw/environment
-conda env export -n aiaa4220-minigrid > results/raw/environment/installed.yml
-conda run -n aiaa4220-minigrid python -m pip freeze --all > results/raw/environment/pip-freeze.txt
+conda env export -n minigrid > results/raw/environment/installed.yml
+conda run -n minigrid python -m pip freeze --all > results/raw/environment/pip-freeze.txt
 git rev-parse HEAD > results/raw/environment/project-commit.txt
 ```
 

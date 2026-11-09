@@ -3,8 +3,8 @@
 A shared workspace for the AIAA 4220 final simulation project, **MiniGrid** track.
 The baseline is the official-tutorial CNN with Stable-Baselines3 PPO on DoorKey.
 The team has selected a **recurrent policy** as the primary improvement, under
-the handbook's memory option. Baseline training is implemented; the recurrent
-architecture and implementation remain to be completed.
+the handbook's memory option. Baseline training and the recurrent/frame-stack experiment pipeline are implemented.
+The frozen memory comparison is described in `docs/MEMORY_EXPERIMENTS.md`.
 
 The comparison rules and working hypothesis are recorded in
 [`docs/EXPERIMENT_PROTOCOL.md`](docs/EXPERIMENT_PROTOCOL.md).
@@ -67,7 +67,7 @@ Ubuntu release or CUDA requirement. No C++ compilation is needed.
 Activate the environment:
 
 ```bash
-conda activate aiaa4220-minigrid
+conda activate minigrid
 ```
 
 See [`docs/ENVIRONMENT.md`](docs/ENVIRONMENT.md) for compatibility and
@@ -262,9 +262,9 @@ Status as checked on 2026-11-06:
   respectively. Seed 1 remains part of the reported baseline.
 - Per-seed metrics, aggregate statistics, and initial failure observations are
   recorded in [the baseline results](docs/ENVIRONMENT_VALIDATION.md#three-seed-baseline-results).
-- The recurrent direction is selected; its architecture, implementation, and
-  separate state-handling validation remain pending. There is no recurrent
-  training command yet.
+- The recurrent and four-frame methods are implemented on the memory experiment
+  branch. See the frozen specification and execution commands below for the new
+  local comparison. Its results are stored separately from the historical runs.
 - Reusable cross-seed aggregation/plotting and trajectory/video export commands
   remain to be implemented. The documented statistics have been recomputed
   from the existing runs; this does not mean those reporting tools are complete.
@@ -278,3 +278,52 @@ ignored and are not included in a clone.
 - [MiniGrid repository](https://github.com/Farama-Foundation/Minigrid)
 - [MiniGrid training tutorial](https://minigrid.farama.org/main/content/training/)
 - [DoorKey environment](https://minigrid.farama.org/main/environments/minigrid/DoorKeyEnv/)
+
+## Memory experiment commands
+
+The environment includes `sb3-contrib==2.7.0`. On macOS ARM64, a Python 3.11
+virtual environment installed with uv can use the same pinned Python package
+versions and the PyPI CPU Torch 2.5.1 wheel. Record the complete installed
+package snapshot alongside the experiment outputs.
+
+Run one formal method/seed from an activated project environment:
+
+```bash
+python -m aiaa_minigrid.train --config configs/ppo_recurrent.json --seed 0
+python -m aiaa_minigrid.train --config configs/ppo_frame_stack.json --seed 0
+```
+
+Repeat for seeds 1 and 2, retaining all runs. The baseline config remains the
+feed-forward comparison. `--eval-episodes N` is a validation-only override and
+marks outputs as validation. Regression checks run with `python -m pytest -q`.
+
+For a supervised sequential suite, create a heartbeat and select a new output
+directory for each invocation. Renew the heartbeat with `touch` at least every
+five minutes while supervising. Its ten-minute expiry stops the suite safely.
+
+```bash
+mkdir -p runs/control
+touch runs/control/heartbeat
+python -m aiaa_minigrid.suite --phase validation --output-dir runs/memory_validation --heartbeat runs/control/heartbeat --stop-file runs/control/STOP
+python -m aiaa_minigrid.suite --phase formal --output-dir runs/memory_formal --heartbeat runs/control/heartbeat --stop-file runs/control/STOP
+```
+
+Create `runs/control/STOP` to request stopping after a completed update. Remove
+that file deliberately before starting a later suite. Completed jobs and partial
+outputs are preserved. The suite stops on a failed or interrupted job. A new
+suite uses a fresh output directory and fresh models.
+
+The formal suite runs nine training jobs, three inference diagnostics, and
+artifact validation/aggregation. Numerical outputs are under its `comparison/`.
+`manifest.json` records queue progress and `logs/` retains job console output.
+The comparison contains per-seed values, mean/sample-standard-deviation values,
+paired differences against the local baseline and separate memory-reset results.
+
+To reproduce an independent diagnostic using a completed recurrent run:
+
+```bash
+python -m aiaa_minigrid.evaluate --run-dir runs/memory_formal/recurrent_seed0_1000000 --output-dir runs/independent_reset_seed0 --memory-mode reset_each_step
+```
+
+The design, state-handling rules and stopping conditions are documented in
+[the memory experiment specification](docs/MEMORY_EXPERIMENTS.md).

@@ -42,3 +42,15 @@ Run the formal configuration once per training seed. Full commands and the
 short-budget validation checks are in the [root README](../README.md#run-the-full-baseline).
 
 See `docs/EXPERIMENT_PROTOCOL.md` for metric definitions and checkpoint timing.
+
+## Memory comparison
+
+`ppo_recurrent.json` selects the one-layer 128-unit actor/critic LSTM method.
+`ppo_frame_stack.json` selects four-frame stacking. Both inherit the formal
+baseline budget, seeds, CNN feature size, PPO settings and evaluation protocol.
+The training entry point defaults missing `method` fields to `baseline` for
+existing configurations. The recurrent policy arguments are explicit in its
+`recurrent` object.
+
+See [the memory specification](../docs/MEMORY_EXPERIMENTS.md) for the frozen
+comparison and the root README for training and supervised suite commands.

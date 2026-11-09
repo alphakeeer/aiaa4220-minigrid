@@ -1,4 +1,4 @@
-"""Train and evaluate the MiniGrid CNN/PPO baseline."""
+"""Train and evaluate the MiniGrid baseline and memory policies."""
 
 from __future__ import annotations
 
@@ -13,27 +13,21 @@ import subprocess
 import sys
 import time
 from datetime import datetime, timezone
-from importlib.metadata import version
+from importlib.metadata import distributions, version
 from pathlib import Path
 
 import gymnasium as gym
 import minigrid  # Registers environment IDs.
 import numpy as np
 import torch
-from minigrid.wrappers import ImgObsWrapper
 from stable_baselines3.common.callbacks import BaseCallback
 from stable_baselines3.common.logger import configure
-from stable_baselines3.common.monitor import Monitor
+from stable_baselines3.common.vec_env import VecEnv
 
-from aiaa_minigrid.budgeted_ppo import BudgetedPPO
+from aiaa_minigrid.budgeted_ppo import BudgetedPPO, BudgetedRecurrentPPO
+from aiaa_minigrid.control import RunControl, TrainingInterrupted, write_json
+from aiaa_minigrid.environments import make_env, make_policy_env
 from aiaa_minigrid.model import MinigridFeaturesExtractor
-
-
-def write_json(path, data):
-    path.write_text(
-        json.dumps(data, indent=2, allow_nan=False) + "\n",
-        encoding="utf-8",
-    )
 
 
 def append_csv(path, rows):
@@ -48,12 +42,7 @@ def append_csv(path, rows):
         writer.writerows(rows)
 
 
-def make_env(env_id, monitor_file=None):
-    filename = str(monitor_file) if monitor_file is not None else None
-    return Monitor(ImgObsWrapper(gym.make(env_id)), filename=filename)
-
-
-def evaluate(model, env_id, seeds, deterministic):
+def evaluate(model, env_id, seeds, deterministic, memory_mode="normal", control=None):
     # This entry point is CPU-only; preserve training RNGs across evaluation.
     rng = (
         random.getstate(),
@@ -65,20 +54,46 @@ def evaluate(model, env_id, seeds, deterministic):
     rows = []
 
     try:
-        env = make_env(env_id)
+        method = getattr(model, "experiment_method", "baseline")
+        recurrent = method == "recurrent"
+        env = make_policy_env(env_id, method)
+        vector = isinstance(env, VecEnv)
 
         for seed in seeds:
-            obs, _ = env.reset(seed=seed)
+            if control is not None and control.stop_reason():
+                raise TrainingInterrupted(control.stop_reason())
+            if vector:
+                env.seed(seed)
+                obs = env.reset()
+            else:
+                obs, _ = env.reset(seed=seed)
+            state = None
+            episode_start = np.ones(1, dtype=bool)
             total_return, steps = 0.0, 0
             terminated = truncated = False
 
             while not (terminated or truncated):
-                action, _ = model.predict(
-                    obs, deterministic=deterministic
-                )
-                obs, reward, terminated, truncated, _ = env.step(
-                    int(np.asarray(action).item())
-                )
+                if recurrent:
+                    if memory_mode == "reset_each_step":
+                        state = None
+                        episode_start[:] = True
+                    action, state = model.predict(
+                        obs, state=state, episode_start=episode_start,
+                        deterministic=deterministic,
+                    )
+                    episode_start[:] = False
+                else:
+                    action, _ = model.predict(obs, deterministic=deterministic)
+                if vector:
+                    obs, rewards, _, infos = env.step(np.asarray(action).reshape(1))
+                    info = infos[0]
+                    reward = info["diagnostics"]["original_reward"]
+                    terminated = info["diagnostics"]["terminated"]
+                    truncated = info["diagnostics"]["truncated"]
+                else:
+                    obs, reward, terminated, truncated, info = env.step(
+                        int(np.asarray(action).item())
+                    )
                 total_return += float(reward)
                 steps += 1
 
@@ -90,6 +105,8 @@ def evaluate(model, env_id, seeds, deterministic):
                 "steps": steps,
                 "terminated": bool(terminated),
                 "truncated": bool(truncated),
+                "first_key_step": info["diagnostics"]["first_key_step"],
+                "first_door_step": info["diagnostics"]["first_door_step"],
             })
     finally:
         if env is not None:
@@ -135,7 +152,8 @@ class FixedEvaluation(BaseCallback):
         started = time.perf_counter()
 
         context = {
-            "method": "baseline",
+            "method": self.config["method"],
+            "memory_mode": "normal",
             "train_seed": self.config["seed"],
             "checkpoint_step": model.num_timesteps,
             "policy_update_step": model.policy_update_step,
@@ -147,6 +165,7 @@ class FixedEvaluation(BaseCallback):
             env_id,
             self.seeds[split],
             self.config["eval_deterministic"],
+            control=model.run_control,
         )
 
         append_csv(
@@ -188,6 +207,9 @@ class FixedEvaluation(BaseCallback):
 
     def _on_step(self):
         step = self.model.num_timesteps
+        if self.model.run_control is not None and self.model.run_control.stop_reason():
+            # Finish the current rollout and update before the cooperative stop.
+            return True
 
         # The final checkpoint must wait until the final PPO update.
         if (
@@ -229,6 +251,15 @@ def load_config(args, root):
     config.setdefault("eval_at_start", False)
     config.setdefault("eval_deterministic", True)
     config.setdefault("n_envs", 1)
+    config.setdefault("method", "baseline")
+    if config["method"] not in {"baseline", "recurrent", "frame_stack"}:
+        raise ValueError("Unknown policy method")
+    if config["method"] == "frame_stack" and config.get("frame_stack", 4) != 4:
+        raise ValueError("The frame-stack comparison uses exactly four frames")
+
+    if getattr(args, "eval_episodes", None) is not None:
+        config["purpose"] = "validation"
+        config["eval_episodes"] = args.eval_episodes
 
     if config["device"] != "cpu" or config["n_envs"] != 1:
         raise ValueError(
@@ -268,6 +299,9 @@ def load_config(args, root):
         seeds = json.loads(
             seeds_path.read_text(encoding="utf-8")
         )
+
+        if getattr(args, "eval_episodes", None) is not None:
+            seeds = {split: values[:args.eval_episodes] for split, values in seeds.items()}
 
         if set(seeds) != {"development", "final_test"}:
             raise ValueError(
@@ -315,6 +349,9 @@ def main():
     parser.add_argument("--seed", type=int)
     parser.add_argument("--total-steps", type=int)
     parser.add_argument("--output-dir", type=Path)
+    parser.add_argument("--eval-episodes", type=int, help="Validation-only evaluation count")
+    parser.add_argument("--heartbeat", type=Path)
+    parser.add_argument("--stop-file", type=Path)
     args = parser.parse_args()
 
     config, seeds = load_config(args, root)
@@ -324,13 +361,15 @@ def main():
         "%Y%m%dT%H%M%S%fZ"
     )
     output = args.output_dir or (
-        root / "runs" / f"ppo_{stamp}_seed{config['seed']}"
+        root / "runs" / f"{config['method']}_{stamp}_seed{config['seed']}"
     )
     output.mkdir(parents=True, exist_ok=False)
     (output / "checkpoints").mkdir()
 
     write_json(output / "config.json", config)
     write_json(output / "eval_seeds.json", seeds)
+    control = RunControl(output, args.heartbeat, args.stop_file)
+    write_json(output / "status.json", {"status": "initializing"})
 
     def git(*arguments):
         return subprocess.check_output(
@@ -346,6 +385,7 @@ def main():
         "python": sys.version,
         "executable": sys.executable,
         "platform": platform.platform(),
+        "machine": platform.machine(),
         "processor": platform.processor(),
         "logical_cpus": os.cpu_count(),
         "device": config["device"],
@@ -373,7 +413,12 @@ def main():
                 "torch",
                 "numpy",
                 "tensorboard",
+                "sb3-contrib",
             )
+        },
+        "installed_packages": {
+            package.metadata["Name"]: package.version
+            for package in sorted(distributions(), key=lambda item: item.metadata["Name"].lower())
         },
         "timing_scope": (
             "Training-loop time excludes evaluation but includes "
@@ -381,29 +426,34 @@ def main():
         ),
     })
 
-    train_env = make_env(
+    train_env = make_policy_env(
         config["train_env_id"],
+        config["method"],
         output / "train.monitor.csv",
     )
     model = None
 
     try:
-        model = BudgetedPPO(
-            "CnnPolicy",
+        model_class = BudgetedRecurrentPPO if config["method"] == "recurrent" else BudgetedPPO
+        policy_kwargs = {
+            "features_extractor_class": MinigridFeaturesExtractor,
+            "features_extractor_kwargs": {"features_dim": config["features_dim"]},
+            "normalize_images": config["normalize_images"],
+        }
+        if config["method"] == "recurrent":
+            policy_kwargs.update(config["recurrent"])
+        model = model_class(
+            "CnnLstmPolicy" if config["method"] == "recurrent" else "CnnPolicy",
             train_env,
             seed=config["seed"],
             device=config["device"],
             exact_budget=config["exact_budget"],
-            policy_kwargs={
-                "features_extractor_class": MinigridFeaturesExtractor,
-                "features_extractor_kwargs": {
-                    "features_dim": config["features_dim"],
-                },
-                "normalize_images": config["normalize_images"],
-            },
+            policy_kwargs=policy_kwargs,
             verbose=1,
             **config["ppo"],
         )
+        model.experiment_method = config["method"]
+        model.run_control = control
 
         model.set_logger(
             configure(
@@ -468,9 +518,10 @@ def main():
             / f"ppo_{model.num_timesteps}.zip"
         )
 
-        restored = BudgetedPPO.load(
+        restored = model_class.load(
             output / "final_model.zip", device="cpu"
         )
+        restored.run_control = control
 
         for name, value in model.policy.state_dict().items():
             if not torch.equal(
@@ -520,6 +571,9 @@ def main():
         )
 
         summary = {
+            "status": "completed",
+            "method": config["method"],
+            "parameter_count": sum(p.numel() for p in model.policy.parameters()),
             "purpose": config["purpose"],
             "seed": config["seed"],
             "requested_steps": config["total_steps"],
@@ -541,11 +595,24 @@ def main():
         }
 
         write_json(output / "summary.json", summary)
+        write_json(output / "status.json", {"status": "completed", "actual_steps": model.num_timesteps})
         print(
             json.dumps(summary, indent=2, allow_nan=False),
             flush=True,
         )
 
+    except TrainingInterrupted as error:
+        if model is not None:
+            model.save(output / "interrupted_model.zip")
+        write_json(output / "status.json", {
+            "status": "interrupted", "reason": str(error),
+            "actual_steps": model.num_timesteps if model else 0,
+            "policy_update_step": model.policy_update_step if model else 0,
+        })
+        raise SystemExit(2) from error
+    except Exception as error:
+        write_json(output / "status.json", {"status": "failed", "reason": repr(error)})
+        raise
     finally:
         train_env.close()
         if model is not None and hasattr(model, "_logger"):

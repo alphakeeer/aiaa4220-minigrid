@@ -1,5 +1,9 @@
 # Experiment Protocol
 
+The 2026-11-10 implementation and new local comparison are specified in
+[`MEMORY_EXPERIMENTS.md`](MEMORY_EXPERIMENTS.md). The baseline history and
+2026-11-06 implementation status below are retained for provenance.
+
 This document defines the MiniGrid baseline and controlled-comparison protocol.
 It follows Sections 2 and 3.1 of the course handbook. The seed values, evaluation
 split, metric definitions, and uncertainty method below are team protocol
