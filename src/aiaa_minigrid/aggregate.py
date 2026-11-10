@@ -131,9 +131,9 @@ def main():
             assert computed == summary["evaluation"][env_id]
             diagnostics.append({"train_seed": seed, "env_id": env_id, "memory_mode": "reset_each_step", **computed})
     output = args.suite_dir / "comparison"
-    output.mkdir(exist_ok=False)
+    output.mkdir(exist_ok=True)
     for name, values in (("per_seed", rows), ("aggregate", aggregate), ("paired_differences", differences), ("memory_reset", diagnostics)):
-        append_csv(output / f"{name}.csv", values)
+        append_csv(output / f"{name}.csv", values, overwrite=True)
     write_json(output / "results.json", {"status": "completed", "per_seed": rows,
                "aggregate": aggregate, "paired_differences": differences, "memory_reset": diagnostics})
     print(json.dumps(aggregate, indent=2), flush=True)

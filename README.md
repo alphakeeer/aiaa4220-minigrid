@@ -380,3 +380,45 @@ Formal training uses three independent CPU processes, each with one Torch thread
 and one environment. Its manifest records this parallel context. The resulting
 `analysis/` compares all six methods on 3,600 fresh common episodes and records
 actual 500,000-step checkpoint matches against the original LSTM models.
+
+## Completed local experiments, 2026-11-10
+
+The latest independent common benchmark uses episode seeds 6000000-6000099
+on standard 6x6 and zero-shot 8x8. Each cell reports the mean success percentage
+and sample standard deviation in percentage points across three training seeds.
+Each model trained for exactly 1,000,000 environment transitions.
+
+| Method | 6x6 success | 8x8 success |
+|---|---:|---:|
+| CNN/PPO baseline | 88.33% +/- 7.23 | 48.00% +/- 7.55 |
+| LSTM | 98.67% +/- 1.53 | 58.00% +/- 37.27 |
+| Four frames | 63.67% +/- 55.16 | 29.67% +/- 30.01 |
+| Capacity control | 83.67% +/- 6.43 | 19.33% +/- 8.50 |
+| LSTM mixed 6/7 from scratch | 10.33% +/- 9.07 | 1.33% +/- 2.31 |
+| LSTM staged 6 to 6/7 | 97.67% +/- 1.53 | 91.67% +/- 5.51 |
+
+The staged models' 8x8 successes were 88/100, 98/100 and 89/100. Their
+500,000-step policy weights matched the corresponding original LSTM checkpoints
+exactly for all three seeds. First size-7 training episodes began at steps
+500001, 500062 and 500034. All training-size counters sum to 1,000,000.
+
+The original LSTM remains the designated primary memory comparison. Capacity,
+mixed-size and staged results are exploratory extensions. Staged training used
+three independent concurrent CPU processes. Its wall time is recorded with that
+context and is descriptive. The dataset has three independent training seeds.
+
+The local outputs are under `runs/curriculum_formal_20261110/analysis/`, with
+3,600 fresh common test rows, per-seed tables, paired differences, plots and
+source/checkpoint provenance. The earlier 3,000-episode follow-up benchmark is
+retained under `runs/followup_formal_20261110/analysis/`. Six verified primary
+trajectories and PNG/SVG maps are under `runs/followup_evidence_20261110/`.
+These generated directories are ignored by Git and require separate retention.
+
+Regenerate numerical summaries and scientific figures directly from retained
+raw outputs with these commands. They do not launch training.
+
+```bash
+python -m aiaa_minigrid.aggregate --suite-dir runs/memory_formal_20261110
+python -m aiaa_minigrid.followup_analysis --suite-dir runs/followup_formal_20261110 --reference-suite runs/memory_formal_20261110
+python -m aiaa_minigrid.curriculum_analysis --suite-dir runs/curriculum_formal_20261110 --reference-suite runs/memory_formal_20261110 --followup-suite runs/followup_formal_20261110
+```

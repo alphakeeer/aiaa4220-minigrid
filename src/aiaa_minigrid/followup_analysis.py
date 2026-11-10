@@ -125,6 +125,8 @@ def export_charts(output, raw, metrics, sources, methods=METHODS, labels=LABELS)
         axis.plot(x, mean, color=colors[index], label=labels[index])
         axis.fill_between(x, mean-std, mean+std, color=colors[index], alpha=.08)
     axis.set(xlabel="Training transitions (millions)", ylabel="6x6 development success", title="Individual seeds and mean +/- sample SD")
+    if "recurrent_curriculum" in methods:
+        axis.axvline(.5, color="#5b6573", linestyle="--", alpha=.7, label="Staged warmup boundary")
     axis.legend(ncol=2, fontsize=9)
     axis.grid(alpha=.2)
     fig.savefig(output / "learning_curves.png", dpi=220)

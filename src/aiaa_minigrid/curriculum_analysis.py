@@ -4,6 +4,7 @@ import argparse
 import csv
 import hashlib
 import json
+import subprocess
 import statistics
 from pathlib import Path
 
@@ -118,6 +119,8 @@ def main():
     write_json(output/"results.json",{"status":"completed","test_seeds":[6000000,6000099],
                "episode_count":len(rows),"per_seed":metrics,"aggregate":aggregates,
                "paired_differences":differences,"sources":sources,
+               "analysis_git_commit":subprocess.check_output(["git","-C",str(Path(__file__).resolve().parents[2]),"rev-parse","HEAD"],text=True).strip(),
+               "analysis_source_sha256":hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                "timing_note":"Curriculum training used three concurrent independent CPU workers; wall time is descriptive."})
 
 

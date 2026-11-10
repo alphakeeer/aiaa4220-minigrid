@@ -30,12 +30,12 @@ from aiaa_minigrid.environments import make_env, make_policy_env
 from aiaa_minigrid.model import MinigridFeaturesExtractor
 
 
-def append_csv(path, rows):
+def append_csv(path, rows, *, overwrite=False):
     if not rows:
         return
 
-    new_file = not path.exists()
-    with path.open("a", newline="", encoding="utf-8") as handle:
+    new_file = overwrite or not path.exists()
+    with path.open("w" if overwrite else "a", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
         if new_file:
             writer.writeheader()

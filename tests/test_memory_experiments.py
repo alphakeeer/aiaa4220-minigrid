@@ -304,3 +304,15 @@ def test_deadline_backstop_terminates_uncooperative_child(tmp_path):
                           tmp_path/"child.log", control, poll_seconds=.02)
     assert code == 2
     assert time.monotonic() - started < 3
+
+
+def test_derived_csv_regeneration_preserves_append_default(tmp_path):
+    from aiaa_minigrid.train import append_csv
+
+    path = tmp_path / "derived.csv"
+    rows = [{"method": "baseline", "success": 1}]
+    append_csv(path, rows, overwrite=True)
+    append_csv(path, rows, overwrite=True)
+    assert len(path.read_text().splitlines()) == 2
+    append_csv(path, rows)
+    assert len(path.read_text().splitlines()) == 3
