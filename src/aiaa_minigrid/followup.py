@@ -56,8 +56,14 @@ def main():
                  for method in ("recurrent_mixed", "capacity_control")]
     for method, seed, budget in queue:
         name = f"{method}_seed{seed}_{budget}"
+        config_path = root / "configs" / f"ppo_{method}.json"
+        if args.phase == "validation":
+            validation_config = json.loads(config_path.read_text())
+            validation_config["eval_seeds_file"] = str(root / "configs" / "eval_seeds.json")
+            config_path = output / f"validation_{method}.json"
+            write_json(config_path, validation_config)
         command = [sys.executable, "-m", "aiaa_minigrid.train", "--config",
-                   str(root / "configs" / f"ppo_{method}.json"), "--seed", str(seed),
+                   str(config_path), "--seed", str(seed),
                    "--output-dir", str(output / name), *shared]
         if args.phase == "validation":
             command += ["--total-steps", str(budget), "--eval-episodes", "5"]

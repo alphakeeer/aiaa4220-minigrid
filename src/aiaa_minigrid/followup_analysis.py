@@ -43,7 +43,7 @@ def outcome_stage(row):
 def collect(suite, reference):
     seeds_path = suite / "recurrent_mixed_seed0_1000000" / "eval_seeds.json"
     seeds = json.loads(seeds_path.read_text())["final_test"]
-    assert seeds == list(range(4000000, 4000100))
+    assert seeds == list(range(5000000, 5000100))
     combined, metrics, sources = [], [], []
     new_provenance = []
     for method in METHODS:
@@ -175,7 +175,7 @@ def main():
     write_csv(output / "aggregate.csv", aggregate)
     write_csv(output / "paired_differences.csv", differences)
     export_charts(output, raw, metrics, sources)
-    write_json(output / "results.json", {"status": "completed", "test_seeds": [4000000, 4000099],
+    write_json(output / "results.json", {"status": "completed", "test_seeds": [5000000, 5000099],
                "episode_count": len(raw), "per_seed": metrics, "aggregate": aggregate,
                "paired_differences": differences, "sources": sources})
     print(json.dumps(aggregate, indent=2))

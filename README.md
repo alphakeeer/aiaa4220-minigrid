@@ -334,7 +334,7 @@ The frozen follow-up in [FOLLOWUP_PROTOCOL.md](docs/FOLLOWUP_PROTOCOL.md) adds
 `configs/ppo_recurrent_mixed.json` and `configs/ppo_capacity_control.json`.
 The former trains on uniformly sampled 6x6/7x7 episodes. The latter uses
 319-unit feed-forward actor/critic layers to approximate the LSTM parameter
-count. Final tests use the new 4000000-4000099 lists for all five methods.
+count. Final tests use the new 5000000-5000099 lists for all five methods.
 
 The supervised runner accepts `--phase validation` or `--phase formal` with
 the following interface. Choose a future deadline with an explicit timezone.

@@ -41,8 +41,12 @@ geometry, compute or random-number consumption across architectures.
 ## Fresh common benchmark
 
 Development episodes remain 1000000-1000099. New final episodes are fixed to
-4000000-4000099, separately on standard 6x6 and standard 8x8 environments.
+5000000-5000099, separately on standard 6x6 and standard 8x8 environments.
 These lists are not evaluated until all six new training jobs finish.
+Engineering validations explicitly use the original known evaluation lists.
+The initially proposed 4000000-series pool was replaced before formal training
+because its first five episodes had been read by engineering smoke checks.
+The 5000000-series pool provides the fresh common benchmark.
 
 The nine frozen original models are then evaluated on the same new lists.
 The common benchmark therefore has five methods, three training seeds, two
