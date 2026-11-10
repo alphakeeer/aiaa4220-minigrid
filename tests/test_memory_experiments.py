@@ -3,6 +3,8 @@
 import copy
 import json
 import random
+import sys
+import time
 import gymnasium as gym
 import numpy as np
 import pytest
@@ -12,7 +14,7 @@ from stable_baselines3 import PPO
 from stable_baselines3.common.logger import configure
 
 from aiaa_minigrid.budgeted_ppo import BudgetedPPO, BudgetedRecurrentPPO
-from aiaa_minigrid.control import RunControl, TrainingInterrupted
+from aiaa_minigrid.control import RunControl, TrainingInterrupted, parse_deadline, run_supervised
 from aiaa_minigrid.environments import make_env, make_policy_env
 from aiaa_minigrid.model import MinigridFeaturesExtractor
 from aiaa_minigrid.train import evaluate
@@ -24,8 +26,7 @@ ENV_ID = "MiniGrid-DoorKey-6x6-v0"
 
 def new_model(method, n_steps=16, env=None):
     env = env or make_policy_env(ENV_ID, method)
-    kwargs = {"features_extractor_class": MinigridFeaturesExtractor,
-              "features_extractor_kwargs": {"features_dim": 128}, "normalize_images": False}
+    kwargs = new_model_policy_kwargs()
     if method == "recurrent":
         kwargs.update(lstm_hidden_size=128, n_lstm_layers=1, shared_lstm=False,
                       enable_critic_lstm=True, net_arch={"pi": [64, 64], "vf": [64, 64]})
@@ -233,3 +234,73 @@ def test_missing_and_expired_heartbeat(tmp_path):
     assert control.stop_reason() == "missing_heartbeat"
     heartbeat.touch()
     assert control.stop_reason() == "expired_heartbeat"
+
+
+def test_mixed_sizes_reproducible_and_partial():
+    left = make_env(ENV_ID, mixed_sizes=True)
+    right = make_env(ENV_ID, mixed_sizes=True)
+    sizes = []
+    try:
+        for seed in range(100):
+            a, _ = left.reset(seed=seed)
+            b, _ = right.reset(seed=seed)
+            np.testing.assert_array_equal(a, b)
+            size = left.unwrapped.width
+            sizes.append(size)
+            assert a.shape == (7, 7, 3)
+            assert size in {6, 7}
+            assert left.unwrapped.max_steps == 10 * size**2
+            left.step(0)
+        assert set(sizes) == {6, 7}
+        assert sum(left.get_wrapper_attr("steps_by_size").values()) == 100
+    finally:
+        left.close()
+        right.close()
+
+
+def test_mixed_method_evaluates_fixed_original_environments():
+    model = new_model("recurrent")
+    model.experiment_method = "recurrent_mixed"
+    model.predict = lambda obs, **kwargs: (np.array(0), None)
+    try:
+        assert evaluate(model, ENV_ID, [4000000], True)[0]["steps"] == 360
+        assert evaluate(model, "MiniGrid-DoorKey-8x8-v0", [4000000], True)[0]["steps"] == 640
+    finally:
+        model.get_env().close()
+
+
+def test_capacity_matching():
+    recurrent = new_model("recurrent")
+    capacity = BudgetedPPO("CnnPolicy", make_env(ENV_ID), seed=7, device="cpu",
+                          policy_kwargs={**new_model_policy_kwargs(), "net_arch": {"pi": [319, 319], "vf": [319, 319]}})
+    try:
+        recurrent_count = sum(p.numel() for p in recurrent.policy.parameters())
+        capacity_count = sum(p.numel() for p in capacity.policy.parameters())
+        assert recurrent_count == 431288
+        assert capacity_count == 430766
+        assert abs(capacity_count/recurrent_count - 1) < .002
+    finally:
+        recurrent.get_env().close()
+        capacity.get_env().close()
+
+
+def new_model_policy_kwargs():
+    return {"features_extractor_class": MinigridFeaturesExtractor,
+            "features_extractor_kwargs": {"features_dim": 128}, "normalize_images": False}
+
+
+def test_deadline_timezone_and_soft_stop(tmp_path):
+    assert parse_deadline("2026-11-10T18:00:00+08:00") == parse_deadline("2026-11-10T10:00:00+00:00")
+    with pytest.raises(ValueError):
+        parse_deadline("2026-11-10T18:00:00")
+    assert RunControl(tmp_path, deadline=time.time()+119).stop_reason() == "deadline"
+    assert RunControl(tmp_path, deadline=time.time()+180).stop_reason() is None
+
+
+def test_deadline_backstop_terminates_uncooperative_child(tmp_path):
+    control = RunControl(tmp_path, stop_file=tmp_path/"STOP", deadline=time.time()+5)
+    started = time.monotonic()
+    code = run_supervised([sys.executable, "-c", "import time; time.sleep(60)"],
+                          tmp_path/"child.log", control, poll_seconds=.02)
+    assert code == 2
+    assert time.monotonic() - started < 3

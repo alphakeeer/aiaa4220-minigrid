@@ -327,3 +327,35 @@ python -m aiaa_minigrid.evaluate --run-dir runs/memory_formal/recurrent_seed0_10
 
 The design, state-handling rules and stopping conditions are documented in
 [the memory experiment specification](docs/MEMORY_EXPERIMENTS.md).
+
+## Capacity and generalization follow-up
+
+The frozen follow-up in [FOLLOWUP_PROTOCOL.md](docs/FOLLOWUP_PROTOCOL.md) adds
+`configs/ppo_recurrent_mixed.json` and `configs/ppo_capacity_control.json`.
+The former trains on uniformly sampled 6x6/7x7 episodes. The latter uses
+319-unit feed-forward actor/critic layers to approximate the LSTM parameter
+count. Final tests use the new 4000000-4000099 lists for all five methods.
+
+The supervised runner accepts `--phase validation` or `--phase formal` with
+the following interface. Choose a future deadline with an explicit timezone.
+Renew the heartbeat while supervising and use a fresh output directory.
+
+```bash
+python -m aiaa_minigrid.followup --phase formal --output-dir runs/followup_formal --reference-suite runs/memory_formal_20261110 --heartbeat runs/followup_control/heartbeat --stop-file runs/followup_control/STOP --deadline 2026-11-10T18:00:00+08:00
+```
+
+The queue trains six models, reevaluates nine frozen reference models, and
+exports the fresh common benchmark under `analysis/`. That directory contains
+raw episode records, per-seed and aggregate tables, paired differences,
+learning curves, success plots and observed-stage breakdowns. Training summaries
+record `training_steps_by_grid_size` for complete transition accounting.
+
+Verified primary-comparison rollouts can be exported separately.
+
+```bash
+python -m aiaa_minigrid.trajectories --reference-suite runs/memory_formal_20261110 --output-dir runs/trajectory_evidence --deadline 2026-11-10T18:00:00+08:00
+```
+
+Trajectory JSON files retain the actual policy input and every action/reward.
+PNG/SVG maps display diagnostic global state. Their manifest records selection
+rules and outcomes checked against the original evaluation CSVs.

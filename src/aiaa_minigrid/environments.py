@@ -3,11 +3,26 @@
 import gymnasium as gym
 import minigrid  # Registers the environments.
 from minigrid.wrappers import ImgObsWrapper
+from minigrid.envs.doorkey import DoorKeyEnv
 from stable_baselines3.common.monitor import Monitor
 from stable_baselines3.common.vec_env import DummyVecEnv, VecFrameStack, VecTransposeImage
 
 
+class MixedSizeDoorKeyEnv(DoorKeyEnv):
+    """Uniformly sample 6x6 or 7x7 at episode reset, with a fixed local view."""
+
+    def _gen_grid(self, width, height):
+        size = int(self.np_random.choice((6, 7)))
+        self.width = self.height = size
+        self.max_steps = 10 * size**2
+        super()._gen_grid(size, size)
+
+
 class EpisodeDiagnostics(gym.Wrapper):
+    def __init__(self, env):
+        super().__init__(env)
+        self.steps_by_size = {}
+
     def reset(self, **kwargs):
         observation, info = self.env.reset(**kwargs)
         self.first_key_step = None
@@ -21,6 +36,7 @@ class EpisodeDiagnostics(gym.Wrapper):
     def step(self, action):
         observation, reward, terminated, truncated, info = self.env.step(action)
         base = self.unwrapped
+        self.steps_by_size[base.width] = self.steps_by_size.get(base.width, 0) + 1
         if self.first_key_step is None and base.carrying is not None:
             self.first_key_step = base.step_count
         if self.first_door_step is None and self.door.is_open:
@@ -31,17 +47,22 @@ class EpisodeDiagnostics(gym.Wrapper):
             "truncated": bool(truncated),
             "first_key_step": self.first_key_step,
             "first_door_step": self.first_door_step,
+            "agent_position": list(map(int, base.agent_pos)),
+            "agent_direction": int(base.agent_dir),
         }
+        info["grid_size"] = base.width
         return observation, reward, terminated, truncated, info
 
 
-def make_env(env_id, monitor_file=None):
+def make_env(env_id, monitor_file=None, mixed_sizes=False):
     filename = str(monitor_file) if monitor_file is not None else None
-    return Monitor(ImgObsWrapper(EpisodeDiagnostics(gym.make(env_id))), filename=filename)
+    base = MixedSizeDoorKeyEnv(size=6) if mixed_sizes else gym.make(env_id)
+    return Monitor(ImgObsWrapper(EpisodeDiagnostics(base)), filename=filename,
+                   info_keywords=("grid_size",))
 
 
-def make_policy_env(env_id, method="baseline", monitor_file=None):
-    env = make_env(env_id, monitor_file)
+def make_policy_env(env_id, method="baseline", monitor_file=None, mixed_sizes=False):
+    env = make_env(env_id, monitor_file, mixed_sizes)
     if method != "frame_stack":
         return env
     vector = VecTransposeImage(DummyVecEnv([lambda: env]))

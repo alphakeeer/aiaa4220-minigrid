@@ -93,3 +93,13 @@ class BudgetedRecurrentPPO(ExactBudget, RecurrentPPO):
             if lengths:
                 self.logger.record("train/mean_sequence_length", sum(lengths) / len(lengths))
                 self.logger.record("train/padding_fraction", sum(padding) / len(padding))
+
+
+def model_class_for(method):
+    return {
+        "baseline": BudgetedPPO,
+        "frame_stack": BudgetedPPO,
+        "capacity_control": BudgetedPPO,
+        "recurrent": BudgetedRecurrentPPO,
+        "recurrent_mixed": BudgetedRecurrentPPO,
+    }[method]

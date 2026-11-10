@@ -24,8 +24,8 @@ from stable_baselines3.common.callbacks import BaseCallback
 from stable_baselines3.common.logger import configure
 from stable_baselines3.common.vec_env import VecEnv
 
-from aiaa_minigrid.budgeted_ppo import BudgetedPPO, BudgetedRecurrentPPO
-from aiaa_minigrid.control import RunControl, TrainingInterrupted, write_json
+from aiaa_minigrid.budgeted_ppo import BudgetedPPO, BudgetedRecurrentPPO, model_class_for
+from aiaa_minigrid.control import RunControl, TrainingInterrupted, parse_deadline, write_json
 from aiaa_minigrid.environments import make_env, make_policy_env
 from aiaa_minigrid.model import MinigridFeaturesExtractor
 
@@ -55,7 +55,7 @@ def evaluate(model, env_id, seeds, deterministic, memory_mode="normal", control=
 
     try:
         method = getattr(model, "experiment_method", "baseline")
-        recurrent = method == "recurrent"
+        recurrent = isinstance(model, BudgetedRecurrentPPO)
         env = make_policy_env(env_id, method)
         vector = isinstance(env, VecEnv)
 
@@ -252,8 +252,12 @@ def load_config(args, root):
     config.setdefault("eval_deterministic", True)
     config.setdefault("n_envs", 1)
     config.setdefault("method", "baseline")
-    if config["method"] not in {"baseline", "recurrent", "frame_stack"}:
+    if config["method"] not in {"baseline", "recurrent", "frame_stack", "recurrent_mixed", "capacity_control"}:
         raise ValueError("Unknown policy method")
+    if config["method"] == "recurrent_mixed" and config.get("training_sizes") != [6, 7]:
+        raise ValueError("The mixed-size experiment requires training_sizes=[6, 7]")
+    if "training_sizes" in config and config["method"] != "recurrent_mixed":
+        raise ValueError("training_sizes belongs to the mixed-size experiment")
     if config["method"] == "frame_stack" and config.get("frame_stack", 4) != 4:
         raise ValueError("The frame-stack comparison uses exactly four frames")
 
@@ -352,6 +356,7 @@ def main():
     parser.add_argument("--eval-episodes", type=int, help="Validation-only evaluation count")
     parser.add_argument("--heartbeat", type=Path)
     parser.add_argument("--stop-file", type=Path)
+    parser.add_argument("--deadline", type=parse_deadline)
     args = parser.parse_args()
 
     config, seeds = load_config(args, root)
@@ -368,7 +373,7 @@ def main():
 
     write_json(output / "config.json", config)
     write_json(output / "eval_seeds.json", seeds)
-    control = RunControl(output, args.heartbeat, args.stop_file)
+    control = RunControl(output, args.heartbeat, args.stop_file, deadline=args.deadline)
     write_json(output / "status.json", {"status": "initializing"})
 
     def git(*arguments):
@@ -430,20 +435,24 @@ def main():
         config["train_env_id"],
         config["method"],
         output / "train.monitor.csv",
+        mixed_sizes=config["method"] == "recurrent_mixed",
     )
     model = None
 
     try:
-        model_class = BudgetedRecurrentPPO if config["method"] == "recurrent" else BudgetedPPO
+        model_class = model_class_for(config["method"])
+        recurrent = model_class is BudgetedRecurrentPPO
         policy_kwargs = {
             "features_extractor_class": MinigridFeaturesExtractor,
             "features_extractor_kwargs": {"features_dim": config["features_dim"]},
             "normalize_images": config["normalize_images"],
         }
-        if config["method"] == "recurrent":
+        if config["method"] == "capacity_control":
+            policy_kwargs["net_arch"] = config["policy_net_arch"]
+        if recurrent:
             policy_kwargs.update(config["recurrent"])
         model = model_class(
-            "CnnLstmPolicy" if config["method"] == "recurrent" else "CnnPolicy",
+            "CnnLstmPolicy" if recurrent else "CnnPolicy",
             train_env,
             seed=config["seed"],
             device=config["device"],
@@ -574,6 +583,10 @@ def main():
             "status": "completed",
             "method": config["method"],
             "parameter_count": sum(p.numel() for p in model.policy.parameters()),
+            "training_steps_by_grid_size": (
+                train_env.get_attr("steps_by_size")[0] if isinstance(train_env, VecEnv)
+                else train_env.get_wrapper_attr("steps_by_size")
+            ),
             "purpose": config["purpose"],
             "seed": config["seed"],
             "requested_steps": config["total_steps"],
