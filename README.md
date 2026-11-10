@@ -359,3 +359,24 @@ python -m aiaa_minigrid.trajectories --reference-suite runs/memory_formal_202611
 Trajectory JSON files retain the actual policy input and every action/reward.
 PNG/SVG maps display diagnostic global state. Their manifest records selection
 rules and outcomes checked against the original evaluation CSVs.
+
+## Staged size exposure
+
+The optional staged follow-up is defined in
+[CURRICULUM_PROTOCOL.md](docs/CURRICULUM_PROTOCOL.md). Its configuration is
+`configs/ppo_recurrent_curriculum.json`. It preserves the original recurrent
+policy while adding a 500,000-step size-6 warmup before size-6/7 mixing.
+The independent common benchmark uses episode seeds 6000000-6000099.
+
+```bash
+mkdir -p runs/curriculum_control
+touch runs/curriculum_control/heartbeat
+python -m aiaa_minigrid.curriculum_suite --phase formal --output-dir runs/curriculum_formal --reference-suite runs/memory_formal_20261110 --followup-suite runs/followup_formal_20261110 --heartbeat runs/curriculum_control/heartbeat --stop-file runs/curriculum_control/STOP --deadline 2026-11-10T18:00:00+08:00
+```
+
+The runner requires at least 80 minutes before the specified future deadline.
+Use `--phase validation` with a new output directory for the short warmup check.
+Formal training uses three independent CPU processes, each with one Torch thread
+and one environment. Its manifest records this parallel context. The resulting
+`analysis/` compares all six methods on 3,600 fresh common episodes and records
+actual 500,000-step checkpoint matches against the original LSTM models.

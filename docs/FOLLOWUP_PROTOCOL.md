@@ -42,7 +42,9 @@ geometry, compute or random-number consumption across architectures.
 
 Development episodes remain 1000000-1000099. New final episodes are fixed to
 5000000-5000099, separately on standard 6x6 and standard 8x8 environments.
-These lists are not evaluated until all six new training jobs finish.
+Each model receives its fixed final evaluation after its training finishes.
+The aggregate comparison is inspected after the complete six-model queue.
+Configurations remain frozen throughout execution.
 Engineering validations explicitly use the original known evaluation lists.
 The initially proposed 4000000-series pool was replaced before formal training
 because its first five episodes had been read by engineering smoke checks.

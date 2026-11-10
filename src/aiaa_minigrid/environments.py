@@ -11,11 +11,21 @@ from stable_baselines3.common.vec_env import DummyVecEnv, VecFrameStack, VecTran
 class MixedSizeDoorKeyEnv(DoorKeyEnv):
     """Uniformly sample 6x6 or 7x7 at episode reset, with a fixed local view."""
 
+    def __init__(self, *args, warmup_steps=0, **kwargs):
+        self.total_training_steps = 0
+        self.warmup_steps = warmup_steps
+        super().__init__(*args, **kwargs)
+
     def _gen_grid(self, width, height):
-        size = int(self.np_random.choice((6, 7)))
+        size = 6 if self.total_training_steps < self.warmup_steps else int(self.np_random.choice((6, 7)))
         self.width = self.height = size
         self.max_steps = 10 * size**2
         super()._gen_grid(size, size)
+
+    def step(self, action):
+        transition = super().step(action)
+        self.total_training_steps += 1
+        return transition
 
 
 class EpisodeDiagnostics(gym.Wrapper):
@@ -54,15 +64,15 @@ class EpisodeDiagnostics(gym.Wrapper):
         return observation, reward, terminated, truncated, info
 
 
-def make_env(env_id, monitor_file=None, mixed_sizes=False):
+def make_env(env_id, monitor_file=None, mixed_sizes=False, warmup_steps=0):
     filename = str(monitor_file) if monitor_file is not None else None
-    base = MixedSizeDoorKeyEnv(size=6) if mixed_sizes else gym.make(env_id)
+    base = MixedSizeDoorKeyEnv(size=6, warmup_steps=warmup_steps) if mixed_sizes else gym.make(env_id)
     return Monitor(ImgObsWrapper(EpisodeDiagnostics(base)), filename=filename,
                    info_keywords=("grid_size",))
 
 
-def make_policy_env(env_id, method="baseline", monitor_file=None, mixed_sizes=False):
-    env = make_env(env_id, monitor_file, mixed_sizes)
+def make_policy_env(env_id, method="baseline", monitor_file=None, mixed_sizes=False, warmup_steps=0):
+    env = make_env(env_id, monitor_file, mixed_sizes, warmup_steps)
     if method != "frame_stack":
         return env
     vector = VecTransposeImage(DummyVecEnv([lambda: env]))

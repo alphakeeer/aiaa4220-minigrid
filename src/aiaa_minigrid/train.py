@@ -258,6 +258,11 @@ def load_config(args, root):
         raise ValueError("The mixed-size experiment requires training_sizes=[6, 7]")
     if "training_sizes" in config and config["method"] != "recurrent_mixed":
         raise ValueError("training_sizes belongs to the mixed-size experiment")
+    warmup = config.get("training_warmup_steps", 0)
+    if type(warmup) is not int or warmup < 0:
+        raise ValueError("training_warmup_steps must be a nonnegative integer")
+    if warmup and config["method"] != "recurrent_mixed":
+        raise ValueError("Warmup applies only to mixed-size recurrent training")
     if config["method"] == "frame_stack" and config.get("frame_stack", 4) != 4:
         raise ValueError("The frame-stack comparison uses exactly four frames")
 
@@ -436,6 +441,7 @@ def main():
         config["method"],
         output / "train.monitor.csv",
         mixed_sizes=config["method"] == "recurrent_mixed",
+        warmup_steps=config.get("training_warmup_steps", 0),
     )
     model = None
 

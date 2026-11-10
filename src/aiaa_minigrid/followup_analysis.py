@@ -91,16 +91,16 @@ def collect(suite, reference):
     return combined, metrics, sources
 
 
-def export_charts(output, raw, metrics, sources):
+def export_charts(output, raw, metrics, sources, methods=METHODS, labels=LABELS):
     plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.right": False})
     colors = plt.get_cmap("tab10").colors
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.5), constrained_layout=True)
     for axis, env_id in zip(axes, ENVS):
-        for index, method in enumerate(METHODS):
+        for index, method in enumerate(methods):
             values = [100 * row["success_rate"] for row in metrics if row["method"] == method and row["env_id"] == env_id]
             axis.errorbar(index, statistics.mean(values), yerr=statistics.stdev(values), fmt="o", color=colors[index], capsize=5)
             axis.scatter(np.array([index-.1, index, index+.1]), values, color=colors[index], alpha=.6, marker="x")
-        axis.set_xticks(range(5), LABELS, rotation=25, ha="right")
+        axis.set_xticks(range(len(methods)), labels, rotation=25, ha="right")
         axis.set_title("6x6" if "6x6" in env_id else "8x8 zero-shot")
         axis.set_ylabel("Success (%)")
         axis.grid(axis="y", alpha=.2)
@@ -110,7 +110,7 @@ def export_charts(output, raw, metrics, sources):
     plt.close(fig)
 
     fig, axis = plt.subplots(figsize=(9, 4.8), constrained_layout=True)
-    for index, method in enumerate(METHODS):
+    for index, method in enumerate(methods):
         curves = []
         for source in sources:
             if source["method"] != method:
@@ -122,7 +122,7 @@ def export_charts(output, raw, metrics, sources):
             curves.append(y)
         values = np.array(curves)
         mean, std = values.mean(axis=0), values.std(axis=0, ddof=1)
-        axis.plot(x, mean, color=colors[index], label=LABELS[index])
+        axis.plot(x, mean, color=colors[index], label=labels[index])
         axis.fill_between(x, mean-std, mean+std, color=colors[index], alpha=.08)
     axis.set(xlabel="Training transitions (millions)", ylabel="6x6 development success", title="Individual seeds and mean +/- sample SD")
     axis.legend(ncol=2, fontsize=9)
@@ -134,12 +134,12 @@ def export_charts(output, raw, metrics, sources):
     stages = ("success", "open_no_goal", "key_no_open", "no_key")
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.5), constrained_layout=True)
     for axis, env_id in zip(axes, ENVS):
-        bottom = np.zeros(5)
+        bottom = np.zeros(len(methods))
         for stage in stages:
-            counts = [sum(row["method"] == method and row["env_id"] == env_id and row["failure_stage"] == stage for row in raw) / 3 for method in METHODS]
-            axis.bar(range(5), counts, bottom=bottom, label=stage.replace("_", " "))
+            counts = [sum(row["method"] == method and row["env_id"] == env_id and row["failure_stage"] == stage for row in raw) / 3 for method in methods]
+            axis.bar(range(len(methods)), counts, bottom=bottom, label=stage.replace("_", " "))
             bottom += counts
-        axis.set_xticks(range(5), LABELS, rotation=25, ha="right")
+        axis.set_xticks(range(len(methods)), labels, rotation=25, ha="right")
         axis.set_title("6x6" if "6x6" in env_id else "8x8")
         axis.set_ylabel("Episodes (%) across three seeds")
     axes[1].legend(fontsize=8)
