@@ -29,7 +29,7 @@ changes in `docs/DECISIONS.md`.
   and SB3's vector-environment/image-transpose wrappers as needed. The baseline
   policy receives no global position, full map, or extra task-state features.
 - Algorithm and architecture: Stable-Baselines3 PPO with `CnnPolicy` and the
-  official-tutorial feature extractor in `src/aiaa_minigrid/model.py`: three
+  official-tutorial feature extractor in `src/models/cnn.py`: three
   2x2 convolutions with 16, 32, and 64 channels and ReLU activations, followed by
   flattening and a 128-unit linear/ReLU feature layer. Keep the SB3 default
   policy/value heads and set `normalize_images=False`.
@@ -84,7 +84,7 @@ then one 576-step rollout and perform its PPO update. The final batch requires
 correct rollout-buffer sizing, return/advantage computation, and bootstrapping;
 do not pad the buffer, exceed the budget, or stop before training on the final
 collected batch. This scheduling extension is implemented in
-`src/aiaa_minigrid/budgeted_ppo.py` and has passed short-budget validation,
+`src/algorithms/ppo.py` and has passed short-budget validation,
 including the final 576-step update. Apply equivalent exact-budget accounting
 to the recurrent method; its sequence and state handling require separate
 validation.

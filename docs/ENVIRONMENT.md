@@ -11,15 +11,15 @@ repository root after installing Conda or Miniforge:
 conda env create --file environment.yml
 ```
 
-Then activate the environment to work:
+The YAML creates an environment named `minigrid`. Activate it to work:
 
 ```bash
-conda activate aiaa4220-minigrid
+conda activate minigrid
 ```
 
 The creation command is for a new environment. If a failed installation leaves
 this project environment behind, remove only that environment with
-`conda env remove -n aiaa4220-minigrid`, then repeat creation. Do not remove a
+`conda env remove -n minigrid`, then repeat creation. Do not remove a
 working environment containing other work.
 
 ## Python and native dependencies
@@ -38,6 +38,16 @@ is built from our Python source and contains no native extensions.
 `pyproject.toml` remains only for Python package metadata and the setuptools build
 backend. It is not an alternative environment definition. There is no separate
 requirements lock that a partner must apply after the YAML.
+
+The Conda environment is named `minigrid`; the local Python distribution remains
+`aiaa4220-minigrid`. Reusable code is imported from `src`, and the command-line
+entry point is `python train.py` from the repository root. The distribution name
+does not control the Conda environment name.
+
+After pulling a change to the package layout into an existing environment,
+refresh the editable installation with
+`python -m pip install --no-deps --no-build-isolation -e .`.
+A fresh YAML installation already includes this step.
 
 ## Compatibility choices
 
@@ -85,8 +95,8 @@ installed snapshot with the run metadata, for example:
 
 ```bash
 mkdir -p results/raw/environment
-conda env export -n aiaa4220-minigrid > results/raw/environment/installed.yml
-conda run -n aiaa4220-minigrid python -m pip freeze --all > results/raw/environment/pip-freeze.txt
+conda env export -n minigrid > results/raw/environment/installed.yml
+conda run -n minigrid python -m pip freeze --all > results/raw/environment/pip-freeze.txt
 git rev-parse HEAD > results/raw/environment/project-commit.txt
 ```
 

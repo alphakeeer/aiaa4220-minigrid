@@ -2,13 +2,18 @@
 
 Initial installation validation: 2026-11-01. Additional Windows training
 validation: 2026-11-05. Three-seed formal-run inspection completed: 2026-11-06.
+Local environment recreated as `minigrid`: 2026-11-11.
 
 ## Scope
 
 The initial shared target was Linux x86_64. Installation and runtime validation
 passed on the available Ubuntu 24.04 / WSL2 host. This host is a test machine,
-not a requirement in `environment.yml`. The original checks are recorded below;
-subsequent Windows Conda runtime evidence is recorded in the final section.
+not a requirement in `environment.yml`. The original checks, subsequent Windows
+Conda runtime evidence, and local environment recreation are recorded below.
+
+Historical entries preserve the module names and commands used at the time.
+After the source-layout refactor, the current entry point is `python train.py`;
+use `src.checkpoints.load_baseline_checkpoint` to load older baseline models.
 
 ## Older Linux dependency checks
 
@@ -59,7 +64,8 @@ That initial installation probe did not use the official CNN baseline.
 ## CNN/PPO baseline smoke run
 
 The official feature extractor and a training entry point have since been added.
-After activating the `aiaa4220-minigrid` Conda environment, executed:
+After activating the then-named `aiaa4220-minigrid` Conda environment (the shared
+environment is now named `minigrid`), executed:
 
 ```bash
 python -m aiaa_minigrid.train --config configs/ppo_baseline_smoke.json --output-dir runs/baseline_smoke_seed0
@@ -203,3 +209,82 @@ completion of the entire course submission.
 The local run directories are ignored by Git; a clone does not include their
 logs, raw results, or model files. Preserve the originals and transfer the
 required artifacts separately. Reproduction commands are in the root README.
+
+## Local recreation with the shared environment name
+
+On 2026-11-11, removed the old `aiaa4220-minigrid` Conda environment and created
+`minigrid` from the unchanged shared dependency specification:
+
+```bash
+conda env create --file environment.yml --yes --quiet
+conda activate minigrid
+```
+
+The new interpreter is `/home/ryson/miniconda3/envs/minigrid/bin/python`;
+the old environment directory no longer exists. All directly pinned package
+versions match the YAML, and Python remains 3.11.18. Compared with the removed
+environment's package inventory, the resolver selected these transitive updates:
+
+| Package | Previous version / build | Recreated version / build |
+|---|---|---|
+| filelock | 4.2.4 / pyhd8ed1ab_0 | 4.2.9 / pyh5ded981_0 |
+| llvm-openmp | 23.1.4 / h7148c6a_0 | 23.1.5 / h7148c6a_0 |
+| markdown | 3.11.2 / pypi_0 | 3.11.3 / pypi_0 |
+| libuuid | 2.42.4 / hcfc3c73_0 | 2.42.4 / hcfc3c73_1 |
+| markupsafe | 3.0.4 / py311h364832d_3 | 3.0.4 / py311h364832d_4 |
+| tbb | 2021.13.0 / h7148c6a_8 | 2021.13.0 / h7148c6a_9 |
+
+Both inventories contain 91 packages. The YAML pins shared direct dependencies,
+not every transitive version or native build. The installed snapshot, pip freeze,
+Conda package inventory, and current commit are retained locally under
+`results/raw/environment/minigrid_20261111/` (ignored by Git).
+
+Validation passed: `pip check`, editable project import, CPU-only PyTorch, and
+DoorKey 6x6/8x8 reset and step with 7x7x3 observations, seven actions, and the
+expected 360/640-step episode limits. After activation, also executed:
+
+```bash
+python -m aiaa_minigrid.train --config configs/ppo_baseline_smoke.json --output-dir runs/environment_recreated_minigrid_20261111_smoke
+```
+
+The run completed 10,240 training steps, verified finite changed parameters and
+exact checkpoint reload, and finished in 13.72 seconds overall. Final smoke
+evaluation was 0/5 successes on each map size. This checks the recreated
+environment and current training code; it is not another formal baseline run.
+
+
+## Source-layout refactor validation
+
+On 2026-11-11, moved the CLI to root `train.py` and split the former
+`src/aiaa_minigrid/train.py` into configuration, environment, evaluation,
+training, output, and checkpoint modules under `src/`. CNN/PPO implementations
+now live in `src/models/cnn.py` and `src/algorithms/ppo.py`. Updated setuptools
+package discovery and refreshed the editable installation without changing
+runtime dependencies.
+
+Validation passed:
+
+- `pip check`, CLI help, and editable imports from outside the repository.
+- Source comparison confirmed unchanged CNN, PPO, environment, evaluation, and
+  JSON/CSV helper logic.
+- Loaded the pre-refactor checkpoint from
+  `runs/environment_recreated_minigrid_20261111_smoke/` through
+  `src.checkpoints.load_baseline_checkpoint`, with identical weights and step
+  counters after the original package directory was removed.
+- Ran `python train.py --config configs/ppo_baseline_smoke.json --output-dir
+  runs/layout_refactor_20261111_smoke`. Its 10,240-step result has bit-for-bit
+  identical final policy weights, training-episode rewards/lengths, evaluation
+  rows, learning-curve rows, and non-timing summary values to the pre-refactor
+  run. Loading the newly saved checkpoint also passed.
+- Ran the formal configuration from `/tmp` using the installed entry point:
+  `python -m train --config configs/ppo_baseline.json --seed 0 --total-steps 4672
+  --output-dir /home/ryson/code/aiaa4220-minigrid/runs/layout_refactor_20261111_exact`.
+  Project-relative configuration resolution worked; the run completed exactly
+  4,672 steps with update sizes `[2048, 2048, 576]`, 400 evaluation rows, and
+  successful checkpoint reload.
+- Checked that new run metadata hashes root `train.py` and all 11 Python modules
+  under `src/`, using repository-relative keys.
+
+These are refactor checks, not new formal baseline results. Earlier models and
+raw run records were not rewritten; their original source paths and commands
+remain part of their provenance.

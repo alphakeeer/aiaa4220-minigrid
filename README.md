@@ -64,18 +64,16 @@ Gymnasium 1.2.2, Stable-Baselines3 2.7.1, the analysis/video tools, and the loca
 project package. The YAML is the complete environment definition, with no fixed
 Ubuntu release or CUDA requirement. No C++ compilation is needed.
 
-Activate the environment:
+Activate the `minigrid` environment created by the YAML:
 
 ```bash
-conda activate aiaa4220-minigrid
+conda activate minigrid
 ```
 
 See [`docs/ENVIRONMENT.md`](docs/ENVIRONMENT.md) for compatibility and
 reproducibility details. `pyproject.toml` only describes the local Python package.
 
-If an equivalent project environment already exists under another name, activate
-that environment instead; the validated Windows host uses `conda activate
-minigrid`. Check that the terminal uses the intended interpreter:
+Check that the terminal uses the intended interpreter:
 
 ```bash
 python --version
@@ -98,7 +96,7 @@ use Windows paths in PowerShell and Linux paths in WSL.
 After activating the environment, run:
 
 ```bash
-python -m aiaa_minigrid.train --config configs/ppo_baseline_smoke.json
+python train.py --config configs/ppo_baseline_smoke.json
 ```
 
 This trains seed 0 for 10,240 environment steps on DoorKey 6x6, using the official
@@ -108,7 +106,7 @@ thread. The smoke configuration evaluates and saves a checkpoint every 2,048
 steps, then evaluates the reloaded final policy on five fixed episodes each of
 6x6 and 8x8.
 
-Running `python -m aiaa_minigrid.train` without arguments selects this same
+Running `python train.py` without arguments selects this same
 smoke configuration. A zero success rate in a short check does not itself
 indicate an installation failure. Check that the run completes, parameters
 remain finite and change, and checkpoint reload succeeds.
@@ -118,8 +116,8 @@ remain finite and change, and checkpoint reload succeeds.
 When validating a new installation or changes to budget/evaluation code, use:
 
 ```bash
-python -m aiaa_minigrid.train --config configs/ppo_baseline.json --seed 0 --total-steps 4672
-python -m aiaa_minigrid.train --config configs/ppo_baseline.json --seed 0 --total-steps 51776
+python train.py --config configs/ppo_baseline.json --seed 0 --total-steps 4672
+python train.py --config configs/ppo_baseline.json --seed 0 --total-steps 51776
 ```
 
 The first command checks two 2,048-step rollouts plus a final 576-step update.
@@ -138,9 +136,9 @@ Run the following commands sequentially, checking each finishes successfully
 before starting the next:
 
 ```bash
-python -m aiaa_minigrid.train --config configs/ppo_baseline.json --seed 0
-python -m aiaa_minigrid.train --config configs/ppo_baseline.json --seed 1
-python -m aiaa_minigrid.train --config configs/ppo_baseline.json --seed 2
+python train.py --config configs/ppo_baseline.json --seed 0
+python train.py --config configs/ppo_baseline.json --seed 1
+python train.py --config configs/ppo_baseline.json --seed 2
 ```
 
 Each command starts a fresh model and trains exactly 1,000,000 steps. The
@@ -224,9 +222,18 @@ the course submission.
 ## Repository map
 
 ```text
+train.py       Command-line entry point: parse arguments and start training
+src/           Reusable experiment code
+  models/      Neural networks (cnn.py: the tutorial feature extractor)
+  algorithms/  Learning algorithms (ppo.py: exact-budget PPO)
+  envs.py      MiniGrid creation and observation/monitor wrappers
+  config.py    Configuration and evaluation-seed loading/validation
+  training.py  Training workflow, final checks, and result summaries
+  evaluation.py  Episode evaluation, metrics, and periodic callbacks
+  checkpoints.py  Current and pre-refactor baseline checkpoint loading
+  outputs.py   JSON/CSV output and reproducibility metadata
 configs/       Experiment configurations and fixed evaluation episode seeds
 repos/         Upstream source snapshots included in this repository
-src/           Baseline training, exact-budget PPO, and CNN implementation
 runs/          Complete per-run outputs (local, ignored)
 results/       Exported results, summaries, and figures (generated files ignored)
 artifacts/     Videos and model artifacts (generated files ignored)
@@ -234,6 +241,30 @@ report/        Written report source and exports
 slides/        Presentation source and exports
 docs/          Protocol, decisions, contributions, and AI-use records
 ```
+
+The root `train.py` is a small executable entry point; implementation lives in
+`src/` and is imported as `src.models`, `src.algorithms`, etc. The former
+`src/aiaa_minigrid/` package has been removed. The obsolete `train_old.py` copy is
+available in Git history rather than maintained alongside the active pipeline.
+
+After pulling this layout change into an existing environment, refresh the
+editable project installation once (new environments already do this via YAML):
+
+```bash
+python -m pip install --no-deps --no-build-isolation -e .
+```
+
+For a saved baseline, including one created with the former module paths, use:
+
+```python
+from src.checkpoints import load_baseline_checkpoint
+
+model = load_baseline_checkpoint("runs/<run_id>/final_model.zip")
+```
+
+The loader preserves the saved policy settings and weights. New metadata hashes
+`train.py` and every Python module under `src/`, using repository-relative paths.
+Older run metadata and checkpoint files retain their original contents.
 
 `repos/Minigrid/` includes the official MiniGrid v3.1.0 source snapshot, including
 its README and license. It is stored as ordinary files in this repository, so a

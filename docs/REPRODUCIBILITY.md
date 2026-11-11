@@ -72,6 +72,20 @@ trajectory/video commands remain to be added. The checked numerical results,
 statistical definitions, and initial interpretation are in
 [`ENVIRONMENT_VALIDATION.md`](ENVIRONMENT_VALIDATION.md#three-seed-baseline-results).
 
+## Source-layout change
+
+The 2026-11-11 layout refactor changed the entry point to `python train.py` and
+moved reusable modules under `src/`. The formal baseline provenance above
+continues to describe the original runs and their original source layout.
+
+New run metadata uses repository-relative source paths and covers the root CLI
+plus all Python modules under `src/`. Hash dictionaries therefore differ from
+pre-refactor runs even though baseline behavior was preserved. The
+[refactor validation](ENVIRONMENT_VALIDATION.md#source-layout-refactor-validation)
+records exact smoke weight/result parity and old-checkpoint restoration.
+Load earlier baseline models with `src.checkpoints.load_baseline_checkpoint`;
+the saved architectures, parameters, and archives are preserved.
+
 ## Upstream sources
 
 The MiniGrid source snapshot is included as ordinary files in the main repository

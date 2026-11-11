@@ -11,8 +11,9 @@ requires-python = ">=3.11,<3.12"
 # This file describes the local Python package only.
 # The complete runtime/development environment is defined in environment.yml.
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.setuptools]
+py-modules = ["train"]
 
-[tool.pytest.ini_options]
-testpaths = ["tests"]
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src", "src.*"]
