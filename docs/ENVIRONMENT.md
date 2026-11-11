@@ -65,6 +65,7 @@ environment.
 | MiniGrid | 3.1.0 | Course requirement: MiniGrid 3.1.x |
 | Gymnasium | 1.2.2 | Within SB3's >=0.29.1,<1.3.0 range |
 | Stable-Baselines3 | 2.7.1 | PPO; accepts PyTorch >=2.3,<3.0 |
+| SB3-Contrib | 2.7.0 | RecurrentPPO; accepts SB3 >=2.7.0,<3.0 |
 | pygame-ce | 2.5.6 | MiniGrid rendering |
 | pandas / Matplotlib | 2.2.3 / 3.10.7 | Results and figures |
 | TensorBoard | 2.20.0 | Training diagnostics |

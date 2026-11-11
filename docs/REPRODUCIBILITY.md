@@ -8,8 +8,11 @@ below.
 
 Keep the shared YAML portable. Save platform-specific installed snapshots with
 reported runs instead of replacing it with a local Conda export. The three
-formal baseline runs have been inspected and are recorded below; recurrent-run
-metadata and final reporting artifacts remain pending.
+formal baseline runs have been inspected and are recorded below; complete
+three-seed recurrent results and final reporting artifacts remain pending. The
+[local seed-1 case study](../results/summary/seed1_comparison/REPORT.md) records
+the completed Linux/WSL pair, including its actual commits and dirty flags. Short recurrent
+validation runs are recorded separately in `ENVIRONMENT_VALIDATION.md`.
 
 Before the final runs, record:
 
@@ -87,6 +90,29 @@ Load earlier baseline models with `src.checkpoints.load_baseline_checkpoint`;
 the saved architectures, parameters, and archives are preserved.
 
 ## Upstream sources
+
+### Recurrent training implementation
+
+Install `sb3-contrib==2.7.0` from PyPI as specified in `environment.yml`.
+This is the MIT-licensed Stable-Baselines3 contrib package, not a MiniGrid
+checkpoint or task-specific solution. We use its `RecurrentPPO`,
+`CnnLstmPolicy`, recurrent rollout buffer, masked sequence losses and timeout
+handling. PyTorch supplies the LSTM layers. No upstream checkout or source
+modification is required. Our adapter in `src/algorithms/recurrent_ppo.py`
+adds exact-budget collection and update-step accounting.
+
+- [Documentation](https://sb3-contrib.readthedocs.io/en/v2.7.0/modules/ppo_recurrent.html)
+- [Versioned source](https://github.com/Stable-Baselines-Team/stable-baselines3-contrib/tree/v2.7.0)
+- [License](https://github.com/Stable-Baselines-Team/stable-baselines3-contrib/blob/v2.7.0/LICENSE)
+
+Recurrent run metadata records the SB3-Contrib version in addition to the core
+package versions. Saved models carry `experiment_method` so the shared loader
+chooses the correct algorithm. Earlier baseline archives without this field
+still load as baseline models. Recurrent evaluation passes actor hidden/cell
+state explicitly; critic state is used during training and value prediction,
+not needed for selecting actions in evaluation.
+
+### MiniGrid reference snapshot
 
 The MiniGrid source snapshot is included as ordinary files in the main repository
 under `repos/Minigrid/`. It has no nested Git repository and requires no separate

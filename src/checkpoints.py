@@ -1,4 +1,4 @@
-"""Load baseline checkpoints, including models saved before the source move."""
+"""Load experiment checkpoints, including baseline models from before the move."""
 
 import base64
 import io
@@ -19,6 +19,24 @@ class _PolicyUnpickler(pickle.Unpickler):
         ):
             return MinigridFeaturesExtractor
         return super().find_class(module, name)
+
+
+def load_checkpoint(path, device="cpu"):
+    """Select the algorithm recorded in an archive; old archives are baseline."""
+    path = Path(path)
+    if not path.is_file() and path.suffix != ".zip":
+        path = Path(str(path) + ".zip")
+    with ZipFile(path) as archive:
+        method = json.loads(archive.read("data")).get(
+            "experiment_method", "baseline"
+        )
+    if method == "baseline":
+        return load_baseline_checkpoint(path, device=device)
+    if method == "ppo_lstm":
+        from src.algorithms.recurrent_ppo import BudgetedRecurrentPPO
+
+        return BudgetedRecurrentPPO.load(path, device=device)
+    raise ValueError(f"Unknown checkpoint method: {method}")
 
 
 def load_baseline_checkpoint(path, device="cpu"):

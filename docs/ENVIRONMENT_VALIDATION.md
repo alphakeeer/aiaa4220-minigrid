@@ -288,3 +288,57 @@ Validation passed:
 These are refactor checks, not new formal baseline results. Earlier models and
 raw run records were not rewritten; their original source paths and commands
 remain part of their provenance.
+
+## Recurrent implementation validation
+
+On 2026-11-12, added the pure-Python wheel `sb3-contrib==2.7.0` to the existing
+`minigrid` environment using pip with `--only-binary=:all: --no-deps`. No existing
+dependency was upgraded; `pip check` passed. The shared YAML now includes this
+pin. An installed environment snapshot is retained under
+`results/raw/environment/minigrid_recurrent_20261112/` (ignored).
+
+The primary configuration is `configs/ppo_lstm.json`: shared tutorial CNN,
+separate single-layer 128-unit actor/critic LSTMs, unchanged `[64, 64]` heads and
+baseline PPO hyperparameters. The actual parameter counts are 431,288 for the
+recurrent policy and 167,096 for the baseline.
+
+Functional checks:
+
+- `python -m pytest -q tests/test_recurrent.py`: five cases passed. These check
+  matching baseline/recurrent experimental controls; updates to the CNN, both
+  LSTMs and both heads; final short-rollout state-buffer sizes; memory continuity
+  across rollout resizing; checkpoint weights and predictions; evaluation
+  memory reset on termination and truncation; and unchanged RNGs, training
+  memory and final weights when evaluating during a rollout. Test-only reduced
+  rollouts and five-step episodes do not change the formal configuration.
+- Baseline regression: `runs/recurrent_20261112_baseline_regression/`, using the
+  unchanged 10,240-step smoke configuration. Final policy weights,
+  training-episode rewards/lengths, evaluation rows and learning-curve rows are
+  bit-for-bit identical to `runs/layout_refactor_20261111_smoke/`. Both current
+  and pre-refactor archives load through the shared checkpoint loader.
+- Exact-budget CLI check: `runs/recurrent_20261112_exact/`, from
+  `python train.py --config configs/ppo_lstm.json --seed 0 --total-steps 4672
+  --output-dir runs/recurrent_20261112_exact`. Completed updates
+  `[2048, 2048, 576]`, finite changed parameters, model reload, and 400 fixed-seed
+  evaluation episodes. Development points are 0 and 4,672; final evaluations
+  use the updated policy. Labels and saved source hashes were verified. Recorded
+  training time was 12.25 seconds, evaluation 90.79 seconds, workflow 103.08
+  seconds. This overlapped other functional checks and is not a controlled
+  speed comparison.
+- Periodic-checkpoint CLI check: `runs/recurrent_20261112_periodic/`, using the
+  same recurrent configuration with `--total-steps 51776`. The 50,000-step
+  checkpoint records `policy_update_step=49152`; training then continues to
+  51,776 with update sizes `[2048] * 25 + [576]`. Final counters match the
+  requested budget, parameters are finite and changed, and checkpoint reload
+  passes. Verified 500 evaluation rows and development points at 0, 50,000 and
+  51,776, with update steps 0, 49,152 and 51,776. Recorded training time was
+  142.09 seconds, evaluation 112.72 seconds, workflow 254.85 seconds. Source
+  hashes match the implementation. Both recurrent checks returned zero final
+  successes at these short budgets; no configuration was tuned from them.
+
+These runs are marked `purpose: validation` (the baseline regression is
+`smoke`), retain their actual Git dirty state, and are not formal comparison
+results. No million-step recurrent experiment was launched for these checks.
+They establish code functionality, not improved success or generalization.
+The subsequently completed user-run seed-1 experiment is analyzed separately
+in [the case-study report](../results/summary/seed1_comparison/REPORT.md).

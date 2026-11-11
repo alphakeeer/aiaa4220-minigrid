@@ -29,10 +29,24 @@ def load_config(args, root=PROJECT_ROOT):
     config.setdefault("eval_at_start", False)
     config.setdefault("eval_deterministic", True)
     config.setdefault("n_envs", 1)
+    config.setdefault("method", "baseline")
+
+    if config["method"] not in ("baseline", "ppo_lstm"):
+        raise ValueError("method must be baseline or ppo_lstm")
+    if config["method"] == "ppo_lstm":
+        recurrent = config["recurrent"]
+        for name in ("lstm_hidden_size", "n_lstm_layers"):
+            if type(recurrent[name]) is not int or recurrent[name] <= 0:
+                raise ValueError(f"recurrent.{name} must be a positive integer")
+        if (
+            recurrent["shared_lstm"] is not False
+            or recurrent["enable_critic_lstm"] is not True
+        ):
+            raise ValueError("ppo_lstm requires independent actor and critic LSTMs")
 
     if config["device"] != "cpu" or config["n_envs"] != 1:
         raise ValueError(
-            "This baseline supports CPU with one training environment"
+            "These experiments support CPU with one training environment"
         )
 
     for name in (
@@ -61,6 +75,18 @@ def load_config(args, root=PROJECT_ROOT):
         raise ValueError(
             "Choose a budget whose last rollout has at least 2 steps"
         )
+
+    # Contrib normalizes advantages in every minibatch. A singleton minibatch
+    # has undefined sample standard deviation, even in a larger rollout.
+    if config["method"] == "ppo_lstm":
+        batch_size = config["ppo"]["batch_size"]
+        if type(batch_size) is not int or batch_size < 2:
+            raise ValueError("Recurrent batch_size must be an integer >= 2")
+        rollout_sizes = [n_steps]
+        if config["exact_budget"] and remainder:
+            rollout_sizes.append(remainder)
+        if any(size % batch_size == 1 for size in rollout_sizes):
+            raise ValueError("A recurrent rollout would leave a singleton minibatch")
 
     if "eval_seeds_file" in config:
         # Resolve relative to the configuration file, not the terminal.

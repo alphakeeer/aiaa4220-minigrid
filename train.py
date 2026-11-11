@@ -1,4 +1,4 @@
-"""Train and evaluate the MiniGrid CNN/PPO baseline."""
+"""Train and evaluate MiniGrid CNN/PPO or CNN/LSTM/PPO from a configuration."""
 
 import argparse
 from pathlib import Path

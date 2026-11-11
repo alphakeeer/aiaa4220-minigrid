@@ -1,4 +1,4 @@
-"""Run baseline training, checkpoint verification, and final evaluation."""
+"""Run training, checkpoint verification, and final evaluation for both methods."""
 
 import json
 import time
@@ -9,7 +9,7 @@ import torch
 from stable_baselines3.common.logger import configure
 
 from src.algorithms.ppo import BudgetedPPO
-from src.checkpoints import load_baseline_checkpoint
+from src.checkpoints import load_checkpoint
 from src.config import PROJECT_ROOT
 from src.envs import make_env
 from src.evaluation import FixedEvaluation
@@ -19,12 +19,34 @@ from src.outputs import write_json, write_metadata
 
 def run_training(config, seeds, output_dir=None):
     torch.set_num_threads(config["torch_threads"])
+    method = config.get("method", "baseline")
+    algorithm = BudgetedPPO
+    policy = "CnnPolicy"
+    prefix = "ppo"
+    policy_kwargs = {
+        "features_extractor_class": MinigridFeaturesExtractor,
+        "features_extractor_kwargs": {"features_dim": config["features_dim"]},
+        "normalize_images": config["normalize_images"],
+    }
+    if method == "ppo_lstm":
+        from src.algorithms.recurrent_ppo import BudgetedRecurrentPPO
+
+        algorithm = BudgetedRecurrentPPO
+        policy = "CnnLstmPolicy"
+        prefix = "ppo_lstm"
+        policy_kwargs.update(
+            share_features_extractor=True,
+            net_arch={"pi": [64, 64], "vf": [64, 64]},
+            **config["recurrent"],
+        )
+    elif method != "baseline":
+        raise ValueError(f"Unknown method: {method}")
 
     stamp = datetime.now(timezone.utc).strftime(
         "%Y%m%dT%H%M%S%fZ"
     )
     output = output_dir or (
-        PROJECT_ROOT / "runs" / f"ppo_{stamp}_seed{config['seed']}"
+        PROJECT_ROOT / "runs" / f"{prefix}_{stamp}_seed{config['seed']}"
     )
     output.mkdir(parents=True, exist_ok=False)
     (output / "checkpoints").mkdir()
@@ -41,22 +63,17 @@ def run_training(config, seeds, output_dir=None):
     model = None
 
     try:
-        model = BudgetedPPO(
-            "CnnPolicy",
+        model = algorithm(
+            policy,
             train_env,
             seed=config["seed"],
             device=config["device"],
             exact_budget=config["exact_budget"],
-            policy_kwargs={
-                "features_extractor_class": MinigridFeaturesExtractor,
-                "features_extractor_kwargs": {
-                    "features_dim": config["features_dim"],
-                },
-                "normalize_images": config["normalize_images"],
-            },
+            policy_kwargs=policy_kwargs,
             verbose=1,
             **config["ppo"],
         )
+        model.experiment_method = method
 
         model.set_logger(
             configure(
@@ -121,7 +138,7 @@ def run_training(config, seeds, output_dir=None):
             / f"ppo_{model.num_timesteps}.zip"
         )
 
-        restored = load_baseline_checkpoint(
+        restored = load_checkpoint(
             output / "final_model.zip", device="cpu"
         )
 
@@ -173,6 +190,7 @@ def run_training(config, seeds, output_dir=None):
         )
 
         summary = {
+            "method": method,
             "purpose": config["purpose"],
             "seed": config["seed"],
             "requested_steps": config["total_steps"],
@@ -181,6 +199,7 @@ def run_training(config, seeds, output_dir=None):
             "update_rollout_sizes": model.update_rollout_sizes,
             "policy_parameters_finite": finite,
             "policy_parameters_changed": changed,
+            "policy_parameter_count": sum(p.numel() for p in model.policy.parameters()),
             "checkpoint_reload_verified": True,
             "training_seconds": training_seconds,
             "evaluation_seconds": callback.evaluation_seconds,

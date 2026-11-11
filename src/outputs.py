@@ -41,9 +41,16 @@ def write_metadata(output, config, seeds, stamp):
             encoding="utf-8",
         ).strip()
 
+    packages = [
+        "minigrid", "gymnasium", "stable-baselines3", "torch", "numpy", "tensorboard",
+    ]
+    if config.get("method") == "ppo_lstm":
+        packages.append("sb3-contrib")
+
     write_json(output / "metadata.json", {
         "started_at_utc": stamp,
         "purpose": config["purpose"],
+        "method": config.get("method", "baseline"),
         "command": sys.argv,
         "python": sys.version,
         "executable": sys.executable,
@@ -70,14 +77,7 @@ def write_metadata(output, config, seeds, stamp):
         },
         "packages": {
             name: version(name)
-            for name in (
-                "minigrid",
-                "gymnasium",
-                "stable-baselines3",
-                "torch",
-                "numpy",
-                "tensorboard",
-            )
+            for name in packages
         },
         "timing_scope": (
             "Training-loop time excludes evaluation but includes "

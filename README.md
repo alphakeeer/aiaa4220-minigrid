@@ -3,8 +3,8 @@
 A shared workspace for the AIAA 4220 final simulation project, **MiniGrid** track.
 The baseline is the official-tutorial CNN with Stable-Baselines3 PPO on DoorKey.
 The team has selected a **recurrent policy** as the primary improvement, under
-the handbook's memory option. Baseline training is implemented; the recurrent
-architecture and implementation remain to be completed.
+the handbook's memory option. Both training paths are implemented. The recurrent
+method adds separate actor/critic LSTMs; full-budget recurrent results are pending.
 
 The comparison rules and working hypothesis are recorded in
 [`docs/EXPERIMENT_PROTOCOL.md`](docs/EXPERIMENT_PROTOCOL.md).
@@ -42,6 +42,7 @@ choices in addition to the handbook requirements.
 Configuration files:
 
 - [`configs/ppo_baseline.json`](configs/ppo_baseline.json): formal baseline.
+- [`configs/ppo_lstm.json`](configs/ppo_lstm.json): primary memory modification.
 - [`configs/eval_seeds.json`](configs/eval_seeds.json): fixed evaluation lists.
 - [`configs/ppo_baseline_smoke.json`](configs/ppo_baseline_smoke.json): short
   installation check.
@@ -166,6 +167,55 @@ missing successful-step median or unreached 80% threshold is stored as `null`.
 Evaluate all three training seeds before reporting a mean and sample standard
 deviation. The full metric definitions are in the experiment protocol.
 
+## Run the recurrent method
+
+The primary modification adds two independent, single-layer LSTMs with 128
+hidden units after the shared 128-feature CNN: one for the actor and one for the
+critic. Both retain their `[64, 64]` MLP heads. SB3-Contrib 2.7.0 provides the
+recurrent policy and PPO sequence training; the existing baseline remains
+available with its original configuration. This is a controlled application of
+an existing algorithm, not a new PPO implementation or a pretrained policy.
+
+Fresh installations include SB3-Contrib through `environment.yml`. To add it to
+an existing environment without changing any baseline dependency:
+
+```bash
+conda activate minigrid
+python -m pip install --index-url https://pypi.org/simple --only-binary=:all: --no-deps sb3-contrib==2.7.0
+python -m pip check
+```
+
+Validate the recurrent path before full experiments:
+
+```bash
+python -m pytest -q tests/test_recurrent.py
+python train.py --config configs/ppo_lstm.json --seed 0 --total-steps 4672
+```
+
+For the formal comparison, run once per training seed:
+
+```bash
+python train.py --config configs/ppo_lstm.json --seed 0
+python train.py --config configs/ppo_lstm.json --seed 1
+python train.py --config configs/ppo_lstm.json --seed 2
+```
+
+The recurrent configuration keeps the baseline's one-million-step budget, PPO
+hyperparameters, environments and fixed evaluation seeds. It starts a fresh
+model; it does not continue training a baseline checkpoint. Commit the final
+configuration before reported runs, and compare both methods on the same
+machine and environment. Short validation runs are not evidence of improvement.
+
+Outputs use `runs/ppo_lstm_<UTC_timestamp>_seedN/` and `method: ppo_lstm`.
+`summary.json` also records the parameter count (431,288 for the recurrent
+method; 167,096 for the baseline). For either method, load new models with
+`src.checkpoints.load_checkpoint(path)`. Existing pre-refactor baseline archives
+remain supported. When calling a recurrent model's `predict()` yourself, pass
+the returned `state` to the next step and reset it at episode boundaries;
+the shared evaluator already handles this. See the
+[recurrent protocol](docs/EXPERIMENT_PROTOCOL.md#primary-modification) for
+sequence length, memory state and comparison limitations.
+
 ### Command-line options and paths
 
 | Option | Behavior |
@@ -212,6 +262,18 @@ Open the local address printed by TensorBoard. Training time excludes evaluation
 but includes training-loop logging/checkpoint overhead; the summary records
 evaluation time and overall workflow time separately.
 
+Compare a completed baseline/LSTM pair for one training seed:
+
+```bash
+python analyze.py --baseline runs/ppo_20261111T171514113271Z_seed1 --recurrent runs/ppo_lstm_20261111T174334863441Z_seed1
+```
+
+This validates raw episode metrics, exports source records, and regenerates
+full curves, final-test comparisons and paired episode tables. It does not run
+new experiments. See the [seed-1 example report](results/summary/seed1_comparison/REPORT.md)
+and [results instructions](results/README.md). Other seeds require their own
+matching completed run directories; three-seed aggregation is still pending.
+
 The root `.gitignore` excludes `runs/`, logs, and generated files under
 `results/` and `artifacts/`. README files and `.gitkeep` placeholders in those
 directories remain tracked. Source, configuration, environment, and documentation
@@ -223,16 +285,19 @@ the course submission.
 
 ```text
 train.py       Command-line entry point: parse arguments and start training
+analyze.py     Compare a completed baseline/LSTM pair and regenerate its figures
 src/           Reusable experiment code
   models/      Neural networks (cnn.py: the tutorial feature extractor)
-  algorithms/  Learning algorithms (ppo.py: exact-budget PPO)
+  algorithms/  Exact-budget PPO and RecurrentPPO adapters
   envs.py      MiniGrid creation and observation/monitor wrappers
   config.py    Configuration and evaluation-seed loading/validation
   training.py  Training workflow, final checks, and result summaries
   evaluation.py  Episode evaluation, metrics, and periodic callbacks
-  checkpoints.py  Current and pre-refactor baseline checkpoint loading
+  checkpoints.py  Method-aware loading, including pre-refactor baseline models
   outputs.py   JSON/CSV output and reproducibility metadata
+  analysis.py  Raw-result validation, paired comparisons, exports and plots
 configs/       Experiment configurations and fixed evaluation episode seeds
+tests/         Memory-state, exact-budget and controlled-comparison checks
 repos/         Upstream source snapshots included in this repository
 runs/          Complete per-run outputs (local, ignored)
 results/       Exported results, summaries, and figures (generated files ignored)
@@ -282,20 +347,23 @@ The upstream URL and commit are recorded in
 
 ## Current status
 
-Status as checked on 2026-11-06:
+Baseline results checked on 2026-11-06; implementation status updated 2026-11-12:
 
 - Baseline smoke and exact-budget validation runs have completed.
-- All three formal million-step baseline runs (seeds 0, 1, and 2) have completed
-  and their raw evaluations, step counts, and checkpoint files have been checked.
+- The recorded Windows baseline completed all three formal million-step runs
+  (seeds 0, 1, and 2); raw evaluations, step counts, and checkpoints were checked.
 - Final 6x6 success rates are 99%, 0%, and 97%; final 8x8 success rates are 65%,
   0%, and 20%. The three-seed means are **65.33% on 6x6** and **28.33% on 8x8**,
   with sample standard deviations of **56.59** and **33.29 percentage points**,
   respectively. Seed 1 remains part of the reported baseline.
 - Per-seed metrics, aggregate statistics, and initial failure observations are
   recorded in [the baseline results](docs/ENVIRONMENT_VALIDATION.md#three-seed-baseline-results).
-- The recurrent direction is selected; its architecture, implementation, and
-  separate state-handling validation remain pending. There is no recurrent
-  training command yet.
+- The recurrent method uses two independent 128-unit LSTMs and SB3-Contrib
+  RecurrentPPO. Training, state-aware evaluation and checkpoint loading are
+  implemented; validation is recorded in `docs/ENVIRONMENT_VALIDATION.md`.
+  The local seed-1 full-budget comparison is recorded in
+  [its case-study report](results/summary/seed1_comparison/REPORT.md); the complete
+  three-seed recurrent comparison remains pending.
 - Reusable cross-seed aggregation/plotting and trajectory/video export commands
   remain to be implemented. The documented statistics have been recomputed
   from the existing runs; this does not mean those reporting tools are complete.
@@ -309,3 +377,4 @@ ignored and are not included in a clone.
 - [MiniGrid repository](https://github.com/Farama-Foundation/Minigrid)
 - [MiniGrid training tutorial](https://minigrid.farama.org/main/content/training/)
 - [DoorKey environment](https://minigrid.farama.org/main/environments/minigrid/DoorKeyEnv/)
+- [SB3-Contrib 2.7.0 RecurrentPPO](https://sb3-contrib.readthedocs.io/en/v2.7.0/modules/ppo_recurrent.html)

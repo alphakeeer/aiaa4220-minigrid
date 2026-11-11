@@ -25,6 +25,7 @@ events.out.tfevents.*
 /results/**
 !/results/**/
 !/results/**/README.md
+!/results/summary/seed1_comparison/REPORT.md
 !/results/**/.gitkeep
 /artifacts/**
 !/artifacts/**/

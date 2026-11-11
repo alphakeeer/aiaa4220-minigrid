@@ -27,18 +27,22 @@ def evaluate(model, env_id, seeds, deterministic):
 
         for seed in seeds:
             obs, _ = env.reset(seed=seed)
+            state = None
+            episode_start = np.array([True])
             total_return, steps = 0.0, 0
             terminated = truncated = False
 
             while not (terminated or truncated):
-                action, _ = model.predict(
-                    obs, deterministic=deterministic
+                action, state = model.predict(
+                    obs, state=state, episode_start=episode_start,
+                    deterministic=deterministic,
                 )
                 obs, reward, terminated, truncated, _ = env.step(
                     int(np.asarray(action).item())
                 )
                 total_return += float(reward)
                 steps += 1
+                episode_start[:] = terminated or truncated
 
             rows.append({
                 "env_id": env_id,
@@ -93,7 +97,7 @@ class FixedEvaluation(BaseCallback):
         started = time.perf_counter()
 
         context = {
-            "method": "baseline",
+            "method": self.config.get("method", "baseline"),
             "train_seed": self.config["seed"],
             "checkpoint_step": model.num_timesteps,
             "policy_update_step": model.policy_update_step,

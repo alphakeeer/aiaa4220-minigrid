@@ -17,5 +17,25 @@ The checked three-seed baseline metrics and analysis are recorded in
 [`docs/ENVIRONMENT_VALIDATION.md`](../docs/ENVIRONMENT_VALIDATION.md#three-seed-baseline-results).
 Run identifiers and Git-state provenance are recorded in
 [`docs/REPRODUCIBILITY.md`](../docs/REPRODUCIBILITY.md#formal-baseline-run-provenance).
-The original data currently remain under the three listed `runs/` directories;
-reusable export, aggregation, and plot-generation commands are still pending.
+The original data remain under the three listed `runs/` directories. Three-seed
+aggregation remains pending; a single-seed export/comparison command is now
+available below.
+
+## Current Linux/WSL seed-1 example
+
+See the [seed-1 baseline versus LSTM report](summary/seed1_comparison/REPORT.md).
+It includes complete curves, final 6x6/8x8 metrics, paired episode outcomes,
+late-training stability and computation costs, with explicit single-seed limits.
+
+Regenerate its data and figures from the repository root:
+
+```bash
+python analyze.py --baseline runs/ppo_20261111T171514113271Z_seed1 --recurrent runs/ppo_lstm_20261111T174334863441Z_seed1
+```
+
+The command writes copies of the original records plus a hash manifest under
+`raw/seed1_comparison/`, numeric tables under `summary/seed1_comparison/`, and
+PNG/SVG figures under `figures/`. The written report is maintained separately
+from generated tables. For seed 0 or 2, pass that seed's matching completed run
+pair; the output names follow the seed. The tool does not launch training or
+new evaluation episodes.

@@ -5,7 +5,7 @@ It follows Sections 2 and 3.1 of the course handbook. The seed values, evaluatio
 split, metric definitions, and uncertainty method below are team protocol
 choices; they are not additional requirements imposed by the handbook.
 
-Last updated: 2026-11-06.
+Last updated: 2026-11-12.
 
 Status: the baseline training path has passed 4,672-step and 51,776-step
 validation runs on Windows, including exact-budget updates, fixed-seed
@@ -14,8 +14,10 @@ baseline runs for seeds 0, 1, and 2 are now complete and checked; per-seed resul
 and sample-standard-deviation summaries are recorded in
 [`ENVIRONMENT_VALIDATION.md`](ENVIRONMENT_VALIDATION.md#three-seed-baseline-results).
 The three runs include one with zero final success. The team has selected a
-recurrent policy as the primary modification; its implementation details remain
-to be fixed. The earlier 10,240-step smoke run is also an installation check,
+recurrent policy as the primary modification; the two-LSTM implementation and
+configuration are now specified below. The local seed-1 comparison is recorded
+in [its case study](../results/summary/seed1_comparison/REPORT.md); the complete
+three-seed recurrent comparison remains pending. The earlier 10,240-step smoke run is also an installation check,
 not a reported full-budget experiment. Freeze and commit
 the applicable configuration and protocol before reported runs; record later
 changes in `docs/DECISIONS.md`.
@@ -129,10 +131,12 @@ exploration must be disclosed separately from the primary comparison.
   make learning harder; improved performance is a hypothesis, not an assumption.
   Freeze this hypothesis with the recurrent configuration before modified runs.
 - Exactly one changed factor: replace the feed-forward policy with a recurrent
-  policy using the same partial observations and CNN feature extractor. Choose
-  and record the recurrent cell, placement, hidden size, layer count, and
-  actor/critic state-sharing design before implementation is frozen. No recurrent
-  cell type or implementation library has been selected yet. Frame stacking,
+  policy using the same partial observations and CNN feature extractor. Add two
+  independent single-layer LSTMs (128 hidden units each) after the shared CNN
+  and before the actor and critic MLP heads. Use SB3-Contrib 2.7.0
+  `RecurrentPPO` with `CnnLstmPolicy`, `shared_lstm=False`,
+  `enable_critic_lstm=True`, and `share_features_extractor=True`.
+  Frame stacking,
   curriculum, intrinsic rewards, and training randomization are not part of this
   primary intervention.
 - Fixed factors: training budget, training seeds, evaluation episode lists,
@@ -145,11 +149,32 @@ exploration must be disclosed separately from the primary comparison.
 - Planned ablations, if any: none designated. If added, define them before
   execution, label them separately, and retain one primary comparison.
 
-The recurrent direction is selected. Remaining decisions are the implementation
-library and version, recurrent architecture, sequence batching and unroll
-settings, and any necessary PPO-setting changes. Record these in a separate
-recurrent configuration and `docs/DECISIONS.md` before modified experiments.
-Do not use final-test results to choose among variants.
+The primary settings are stored in `configs/ppo_lstm.json`. Both MLP heads
+remain `[64, 64]` with Tanh; the CNN remains unchanged with 128 output features.
+Each LSTM is unidirectional with no dropout, receives only CNN features, and
+maintains its own hidden and cell state. No previous action, reward or head
+output is concatenated to its input. Parameter counts are 167,096 (baseline)
+and 431,288 (recurrent); additional capacity is a limitation of attributing any
+improvement specifically to memory.
+
+All baseline PPO settings are explicit and unchanged, including `n_steps=2048`,
+`batch_size=64`, `n_epochs=10`, learning rate 0.0003 and entropy coefficient 0.
+RecurrentPPO preserves order within minibatch sequences, splits at episode and
+environment boundaries, and pads sequences with a loss mask. With one training
+environment, a sequence has at most 64 valid transitions per minibatch; this
+is a truncated backpropagation horizon, not a hard limit on carried memory.
+Hidden state continues across rollout boundaries within the same episode.
+There is no separate sequence-length argument in SB3-Contrib 2.7.0.
+
+`BudgetedRecurrentPPO` retains upstream sequence optimization and timeout
+bootstrapping. It resizes the final rollout and all four state buffers to 576
+steps so the final update uses exactly the one-million-step budget. It does not
+reset the active memory when resizing. Both methods share the evaluator and
+metric definitions. Keep CPU and thread settings fixed, and collect each
+method's three formal seeds on the same host/environment for the primary
+comparison. Validate state handling, exact-budget updates, checkpoint reload,
+and timing before formal runs. Commit this configuration before reported runs;
+do not use final-test results to choose among variants.
 
 Recurrent training and evaluation must carry hidden state between steps of the
 same episode and reset it at episode boundaries, including both termination and
@@ -252,5 +277,9 @@ Three-seed full-budget training and evaluation are complete and checked. The
 documented statistics include seed 1's zero-success result. Reusable aggregation
 and plot-generation scripts, plus video/trajectory export, remain necessary for
 reporting; documented arithmetic does not imply those tools are implemented.
-The recurrent method is selected but has not been implemented or validated;
-its state handling, exact budget, and checkpoint reload need their own checks.
+The recurrent method is implemented with its own exact-budget adapter and a
+shared state-aware evaluator. Regression and short-run validation evidence is
+recorded in `ENVIRONMENT_VALIDATION.md`; the complete three-seed recurrent
+comparison remains pending. Short validation runs do not support a claim of
+improved performance. `analyze.py` now exports and plots one completed seed pair;
+the seed-1 case study above separates its findings from cross-seed conclusions.
