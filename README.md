@@ -422,3 +422,11 @@ python -m aiaa_minigrid.aggregate --suite-dir runs/memory_formal_20261110
 python -m aiaa_minigrid.followup_analysis --suite-dir runs/followup_formal_20261110 --reference-suite runs/memory_formal_20261110
 python -m aiaa_minigrid.curriculum_analysis --suite-dir runs/curriculum_formal_20261110 --reference-suite runs/memory_formal_20261110 --followup-suite runs/followup_formal_20261110
 ```
+
+## Limitations and improvement plan, 2026-11-12
+
+[The detailed analysis and plan](docs/LIMITATIONS_AND_IMPROVEMENT_PLAN.md)
+records failure-stage statistics, all 32 replay-verified curriculum failures,
+limitations of each method, research references, proposed interventions,
+evaluation criteria and a staged experiment budget. Proposed improvements await
+implementation and evaluation.
