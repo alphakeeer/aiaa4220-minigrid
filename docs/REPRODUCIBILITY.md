@@ -10,7 +10,7 @@ Keep the shared YAML portable. Save platform-specific installed snapshots with
 reported runs instead of replacing it with a local Conda export. The three
 formal baseline runs have been inspected and are recorded below; complete
 three-seed recurrent results and final reporting artifacts remain pending. The
-[local seed-1 case study](../results/summary/seed1_comparison/REPORT.md) records
+[local seed-1 case study](results/summary/seed1_comparison/REPORT.md) records
 the completed Linux/WSL pair, including its actual commits and dirty flags. Short recurrent
 validation runs are recorded separately in `ENVIRONMENT_VALIDATION.md`.
 

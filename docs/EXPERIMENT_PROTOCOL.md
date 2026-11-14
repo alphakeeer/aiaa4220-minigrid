@@ -22,7 +22,7 @@ and sample-standard-deviation summaries are recorded in
 The three runs include one with zero final success. The team has selected a
 recurrent policy as the primary modification; the two-LSTM implementation and
 configuration are now specified below. The local seed-1 comparison is recorded
-in [its case study](../results/summary/seed1_comparison/REPORT.md); the complete
+in [its case study](results/summary/seed1_comparison/REPORT.md); the complete
 three-seed recurrent comparison on the WSL host remains pending; the partner's
 separate macOS cohort is documented in `MEMORY_EXPERIMENTS.md` and README. The earlier 10,240-step smoke run is also an installation check,
 not a reported full-budget experiment. Freeze and commit
@@ -252,16 +252,16 @@ evaluation, and label any edited sequence or playback-speed change.
 - Keep complete per-run artifacts under `runs/<run_id>/`, including effective
   configuration, package/hardware metadata, source commit and dirty status,
   checkpoints, logs, raw evaluations, and summaries.
-- Export reported per-episode data and provenance to `results/raw/`. Include
+- Export reported per-episode data and provenance to `docs/results/raw/`. Include
   `method`, `train_seed`, `checkpoint_step`, `policy_update_step`, `eval_split`,
   `env_id`, `episode_seed`, `success`, `return`, `steps`, `terminated`, and
   `truncated`. Here `policy_update_step` means the number of collected training
   transitions incorporated into completed policy updates.
-- Generate comparison tables in `results/summary/` and figures in
-  `results/figures/` from raw data using versioned scripts. Never edit raw results
+- Generate comparison tables in `docs/results/summary/` and figures in
+  `docs/results/figures/` from raw data using versioned scripts. Never edit raw results
   manually. The final table must include both environments and all three seeds.
 - Store videos under `artifacts/videos/` and trajectory data under
-  `results/raw/trajectories/`; document case analysis in the planned
+  `docs/results/raw/trajectories/`; document case analysis in the planned
   `docs/FAILURE_ANALYSIS.md`.
 - Use `environment.yml` as the shared dependency specification, and record the
   actual installed versions for each reported environment. The user's current

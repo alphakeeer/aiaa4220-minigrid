@@ -25,7 +25,7 @@ extensions throughout this plan.
 - Current Linux/WSL baseline seed 0 completed with 0% success on both map sizes;
   seed 1 completed with 97% on 6x6 and 43% on 8x8. Retain both runs.
 - Current LSTM seed 1 has completed: final success is 99% on 6x6 and 89% on
-  8x8. The [seed-1 case study](../results/summary/seed1_comparison/REPORT.md)
+  8x8. The [seed-1 case study](results/summary/seed1_comparison/REPORT.md)
   records the full curves, tradeoffs and provenance. This is not evidence of
   completed three-seed improvement.
 - The observed 400k-600k development values are 79%, 92%, 70%, 97%, 84% for
@@ -105,7 +105,7 @@ It does not guarantee a particular mark; separate course rubrics also apply.
   fair protocol, quantitative results, uncertainty, failure analysis and limits.
 - [ ] Include an accessible course repository URL or code archive, pinned
   environment/configurations, raw results, summary table, plotting scripts and
-  video. Ignored local `runs/` and `results/` outputs are not shared by a Git push;
+  video. Ignored local `runs/` and `docs/results/` outputs are not shared by a Git push;
   explicitly package or link the required artifacts.
 - [ ] Document installation, baseline, modified-method, evaluation and
   figure-generation commands in README.
@@ -208,7 +208,7 @@ step for a stronger explanation. P2 and P3 remain optional.
 - Obtain the presentation/report templates and the separately referenced
   `AIAA4220_Presentation_Grading_Rubric.docx` and
   `AIAA4220_Written_Report_Grading_Rubric.docx` from the course materials. These
-  files were not present in the inspected `docs/`, `report/` or `slides/` folders.
+  files were not present in the inspected `docs/`, `docs/report/` or `docs/slides/` folders.
   Their detailed scoring criteria have not been checked here.
 - The final lecture schedule and electronic submission deadlines are published
   on Canvas. The local handbook does not provide a concrete date to assume.

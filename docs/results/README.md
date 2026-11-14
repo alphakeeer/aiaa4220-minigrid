@@ -14,12 +14,12 @@ does not back them up or share them with teammates. Share the required result
 files separately when preparing the submission.
 
 The checked three-seed baseline metrics and analysis are recorded in
-[`docs/ENVIRONMENT_VALIDATION.md`](../docs/ENVIRONMENT_VALIDATION.md#three-seed-baseline-results).
+[`docs/ENVIRONMENT_VALIDATION.md`](../ENVIRONMENT_VALIDATION.md#three-seed-baseline-results).
 Run identifiers and Git-state provenance are recorded in
-[`docs/REPRODUCIBILITY.md`](../docs/REPRODUCIBILITY.md#formal-baseline-run-provenance).
+[`docs/REPRODUCIBILITY.md`](../REPRODUCIBILITY.md#formal-baseline-run-provenance).
 The original data remain under the three listed `runs/` directories. Three-seed
-aggregation remains pending; a single-seed export/comparison command is now
-available below.
+memory-suite aggregation is available through `python analyze.py memory
+--suite-dir runs/memory_formal`; the single-seed comparison command is below.
 
 ## Current Linux/WSL seed-1 example
 
@@ -33,7 +33,8 @@ Regenerate its data and figures from the repository root:
 python analyze.py --baseline runs/ppo_20261111T171514113271Z_seed1 --recurrent runs/ppo_lstm_20261111T174334863441Z_seed1
 ```
 
-The command writes copies of the original records plus a hash manifest under
+The default output root is `docs/results/`. The command writes copies of the
+original records plus a hash manifest under
 `raw/seed1_comparison/`, numeric tables under `summary/seed1_comparison/`, and
 PNG/SVG figures under `figures/`. The written report is maintained separately
 from generated tables. For seed 0 or 2, pass that seed's matching completed run

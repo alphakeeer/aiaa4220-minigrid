@@ -237,7 +237,7 @@ environment's package inventory, the resolver selected these transitive updates:
 Both inventories contain 91 packages. The YAML pins shared direct dependencies,
 not every transitive version or native build. The installed snapshot, pip freeze,
 Conda package inventory, and current commit are retained locally under
-`results/raw/environment/minigrid_20261111/` (ignored by Git).
+`docs/results/raw/environment/minigrid_20261111/` (ignored by Git).
 
 Validation passed: `pip check`, editable project import, CPU-only PyTorch, and
 DoorKey 6x6/8x8 reset and step with 7x7x3 observations, seven actions, and the
@@ -295,7 +295,7 @@ On 2026-11-12, added the pure-Python wheel `sb3-contrib==2.7.0` to the existing
 `minigrid` environment using pip with `--only-binary=:all: --no-deps`. No existing
 dependency was upgraded; `pip check` passed. The shared YAML now includes this
 pin. An installed environment snapshot is retained under
-`results/raw/environment/minigrid_recurrent_20261112/` (ignored).
+`docs/results/raw/environment/minigrid_recurrent_20261112/` (ignored).
 
 The primary configuration is `configs/ppo_lstm.json`: shared tutorial CNN,
 separate single-layer 128-unit actor/critic LSTMs, unchanged `[64, 64]` heads and
@@ -341,7 +341,7 @@ These runs are marked `purpose: validation` (the baseline regression is
 results. No million-step recurrent experiment was launched for these checks.
 They establish code functionality, not improved success or generalization.
 The subsequently completed user-run seed-1 experiment is analyzed separately
-in [the case-study report](../results/summary/seed1_comparison/REPORT.md).
+in [the case-study report](results/summary/seed1_comparison/REPORT.md).
 
 
 ## Experiment branch integration

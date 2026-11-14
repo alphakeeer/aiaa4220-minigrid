@@ -276,13 +276,13 @@ python analyze.py --baseline runs/ppo_20261111T171514113271Z_seed1 --recurrent r
 
 This validates raw episode metrics, exports source records, and regenerates
 full curves, final-test comparisons and paired episode tables. It does not run
-new experiments. See the [seed-1 example report](results/summary/seed1_comparison/REPORT.md)
-and [results instructions](results/README.md). Other seeds require their own
+new experiments. See the [seed-1 example report](docs/results/summary/seed1_comparison/REPORT.md)
+and [results instructions](docs/results/README.md). Other seeds require their own
 matching completed run directories. Use `python analyze.py memory --suite-dir
 runs/memory_formal` for a completed three-method, three-seed memory suite.
 
 The root `.gitignore` excludes `runs/`, logs, and generated files under
-`results/` and `artifacts/`. README files and `.gitkeep` placeholders in those
+`docs/results/` and `artifacts/`. README files and `.gitkeep` placeholders in those
 directories remain tracked. Source, configuration, environment, and documentation
 files are shared through Git. A push does not back up or share the ignored
 outputs: retain them locally and arrange a separate transfer for teammates and
@@ -313,17 +313,28 @@ configs/       Experiment configurations and fixed evaluation episode seeds
 tests/         Memory-state, exact-budget and controlled-comparison checks
 repos/         Upstream source snapshots included in this repository
 runs/          Complete per-run outputs (local, ignored)
-results/       Exported results, summaries, and figures (generated files ignored)
 artifacts/     Videos and model artifacts (generated files ignored)
-report/        Written report source and exports
-slides/        Presentation source and exports
 docs/          Protocol, decisions, contributions, and AI-use records
+  report/      Written report source and exports
+  results/     Exported results, summaries, and figures (generated files ignored)
+  slides/      Presentation source and exports
 ```
 
 The root `train.py` is a small executable entry point; implementation lives in
 `src/` and is imported as `src.models`, `src.algorithms`, etc. The former
 `src/aiaa_minigrid/` package has been removed. The obsolete `train_old.py` copy is
 available in Git history rather than maintained alongside the active pipeline.
+
+Root scripts parse command-line arguments and call the reusable implementation:
+`train.py` calls `src.training.run_training`, `evaluate.py` calls
+`src.evaluate_run.run`, and `analyze.py` calls `src.analysis` or `src.reporting`.
+`run_experiments.py` delegates to `src.experiments`; `export_trajectories.py`
+delegates to `src.reporting.trajectories`. Training logic is implemented once,
+in `src/training.py`; the root entry point does not duplicate it.
+
+Single-seed comparison exports default to `docs/results/`. Suite analyses keep
+their generated outputs inside the selected `runs/<suite>/` directory. Final
+report and slide sources belong in `docs/report/` and `docs/slides/`.
 
 After pulling this layout change into an existing environment, refresh the
 editable project installation once (new environments already do this via YAML):
@@ -375,7 +386,7 @@ Baseline history checked on 2026-11-06; integration status updated 2026-11-14:
   RecurrentPPO. Training, state-aware evaluation and checkpoint loading are
   implemented; validation is recorded in `docs/ENVIRONMENT_VALIDATION.md`.
   The local seed-1 full-budget comparison is recorded in
-  [its case-study report](results/summary/seed1_comparison/REPORT.md); the complete
+  [its case-study report](docs/results/summary/seed1_comparison/REPORT.md); the complete
   three-seed recurrent comparison on that host remains pending. The partner's
   separate macOS cohort and follow-ups are documented below.
 - Cross-seed aggregation, plots, memory-reset diagnostics and JSON/PNG/SVG

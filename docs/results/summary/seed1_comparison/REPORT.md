@@ -37,7 +37,7 @@ Both metadata records identify WSL2 Linux x86_64, 32 logical CPUs, Python
 Stable-Baselines3 2.7.1 and TensorBoard 2.20.0. The recurrent run additionally
 uses SB3-Contrib 2.7.0. The CNN, environment-construction and baseline PPO source
 hashes match. Shared evaluation/training infrastructure changed to support
-memory; [baseline regression checks](../../../docs/ENVIRONMENT_VALIDATION.md#recurrent-implementation-validation)
+memory; [baseline regression checks](../../../ENVIRONMENT_VALIDATION.md#recurrent-implementation-validation)
 confirmed identical short-run baseline weights and evaluation results.
 
 The recorded commits and dirty flags are preserved. Neither commit alone
@@ -168,7 +168,7 @@ run learns under the same budget; this report makes no prediction of success
 for it. Keep the seed-1 result unchanged as a reference example, retain failures,
 and complete seed 2 before making the course's three-seed claims. Follow-up
 memory ablations and behavioral analysis are prioritized in
-[the plan](../../../docs/PLAN.md).
+[the plan](../../../PLAN.md).
 
 ## 7. Artifacts and regeneration
 
@@ -177,10 +177,10 @@ memory ablations and behavioral analysis are prioritized in
   [paired episodes](paired_episodes.csv), and [machine-readable analysis](analysis.json).
 - Byte-preserving copies of each run's config, metadata, summary, evaluation
   seeds, episode evaluations and learning curve are under
-  [`results/raw/seed1_comparison/`](../../raw/seed1_comparison/).
+  [`docs/results/raw/seed1_comparison/`](../../raw/seed1_comparison).
   The [manifest](../../raw/seed1_comparison/manifest.json) records source run
   paths and SHA-256 hashes. Original runs and checkpoints remain untouched.
-- Plots are available as both PNG and SVG under `results/figures/`, including
+- Plots are available as both PNG and SVG under `docs/results/figures/`, including
   [the full LSTM SVG](../../figures/ppo_lstm_seed1_development.svg),
   [comparison SVG](../../figures/seed1_comparison_development.svg), and
   [final-success SVG](../../figures/seed1_comparison_final_success.svg).

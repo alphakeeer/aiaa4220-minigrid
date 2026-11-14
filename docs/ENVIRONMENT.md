@@ -95,10 +95,10 @@ Keep this portable YAML under version control. Before reported training, save an
 installed snapshot with the run metadata, for example:
 
 ```bash
-mkdir -p results/raw/environment
-conda env export -n minigrid > results/raw/environment/installed.yml
-conda run -n minigrid python -m pip freeze --all > results/raw/environment/pip-freeze.txt
-git rev-parse HEAD > results/raw/environment/project-commit.txt
+mkdir -p docs/results/raw/environment
+conda env export -n minigrid > docs/results/raw/environment/installed.yml
+conda run -n minigrid python -m pip freeze --all > docs/results/raw/environment/pip-freeze.txt
+git rev-parse HEAD > docs/results/raw/environment/project-commit.txt
 ```
 
 Use a separate snapshot for each reported environment, record hardware and

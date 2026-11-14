@@ -22,11 +22,11 @@ checkpoints/
 events.out.tfevents.*
 
 # Generated results and artifacts stay local. Keep directory documentation/scaffolds.
-/results/**
-!/results/**/
-!/results/**/README.md
-!/results/summary/seed1_comparison/REPORT.md
-!/results/**/.gitkeep
+/docs/results/**
+!/docs/results/**/
+!/docs/results/**/README.md
+!/docs/results/summary/seed1_comparison/REPORT.md
+!/docs/results/**/.gitkeep
 /artifacts/**
 !/artifacts/**/
 !/artifacts/**/README.md
