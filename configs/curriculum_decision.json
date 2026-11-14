@@ -1,0 +1,24 @@
+{
+  "planned_at_utc": "2026-11-10T06:18:36.053205+00:00",
+  "condition": "follow-up suite completes before 16:40 Asia/Shanghai and measured ETA plus 15-minute acceptance margin fits before 17:58",
+  "method": "recurrent_mixed",
+  "variant": "curriculum_500k",
+  "warmup_steps": 500000,
+  "budget": 1000000,
+  "training_seeds": [
+    0,
+    1,
+    2
+  ],
+  "training_sizes_after_warmup": [
+    6,
+    7
+  ],
+  "parallel_workers": 3,
+  "fresh_common_test_seeds": [
+    6000000,
+    6000099
+  ],
+  "reason": "mixed seed0 development curve did not reach success within budget; staged exposure may preserve initial task learning",
+  "selection": "no formal final scores have been used to select this design"
+}

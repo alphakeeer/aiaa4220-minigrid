@@ -342,3 +342,37 @@ results. No million-step recurrent experiment was launched for these checks.
 They establish code functionality, not improved success or generalization.
 The subsequently completed user-run seed-1 experiment is analyzed separately
 in [the case-study report](../results/summary/seed1_comparison/REPORT.md).
+
+
+## Experiment branch integration
+
+Validated on 2026-11-14 in the existing Linux `minigrid` environment. The merge
+retains the root CLI / `src` structure, canonical method name `recurrent`, and
+support for `ppo_lstm` configs and archives from either branch. No dependency
+pins, CNN layers, experiment settings, or existing raw results were changed.
+
+- All 38 regression and integration tests passed: 28 retained from the branches
+  and 10 covering old module-path checkpoints, the method alias and relocated
+  validation/formal suite commands.
+- `ExactBudget`, `BudgetedPPO` and `BudgetedRecurrentPPO` have identical class ASTs
+  to `origin/experiments` at `a1e9ba9`; only their module locations/imports changed.
+- A fresh 4,672-step LSTM CLI run with seed 0 and two evaluation episodes per
+  split matched the original partner implementation exactly in all policy
+  weights, `evaluation.csv`, and `learning_curve.csv`. Both updated on
+  `[2048, 2048, 576]` transitions.
+- Baseline, frame stack, capacity control, mixed-size recurrent and legacy LSTM
+  configuration CLI runs completed 38 steps, including save/reload and final
+  evaluation. These are functional checks, not performance experiments.
+- The relocated curriculum runner completed its 4,672-step validation with a
+  2,048-step warmup: 3,202 transitions on 6x6 and 1,470 on 7x7. Its formal config
+  retains the original 500,000-step warmup and 1,000,000-step budget.
+- The original main-branch seed-1 recurrent checkpoint reproduced its saved
+  final metrics on all 200 test episodes (99% on 6x6, 89% on 8x8). The original
+  paired analysis command regenerated the existing seed-1 tables and plots
+  into a temporary output directory, without changing the source artifacts.
+- The standalone memory-reset evaluation command completed against the short
+  recurrent run. Existing tests cover state lifetime, padding, RNG isolation,
+  frame ordering, exact budgets and cooperative stops.
+
+No full-budget training was performed for the merge. Partner experiment data
+remain outside Git; their reported full-budget results were not re-audited here.

@@ -1,4 +1,4 @@
-"""Run training, checkpoint verification, and final evaluation for both methods."""
+"""Train, verify and evaluate a configured MiniGrid policy."""
 
 import json
 import time
@@ -7,64 +7,63 @@ from datetime import datetime, timezone
 import numpy as np
 import torch
 from stable_baselines3.common.logger import configure
+from stable_baselines3.common.vec_env import VecEnv
 
-from src.algorithms.ppo import BudgetedPPO
+from src.algorithms import canonical_method, model_class_for
+from src.algorithms.recurrent_ppo import BudgetedRecurrentPPO
 from src.checkpoints import load_checkpoint
 from src.config import PROJECT_ROOT
-from src.envs import make_env
+from src.envs import make_policy_env
 from src.evaluation import FixedEvaluation
+from src.experiments.control import RunControl, TrainingInterrupted
 from src.models.cnn import MinigridFeaturesExtractor
 from src.outputs import write_json, write_metadata
 
 
-def run_training(config, seeds, output_dir=None):
+def run_training(config, seeds, output_dir=None, *, heartbeat=None, stop_file=None, deadline=None):
+    config = {**config, "method": canonical_method(config.get("method", "baseline"))}
     torch.set_num_threads(config["torch_threads"])
-    method = config.get("method", "baseline")
-    algorithm = BudgetedPPO
-    policy = "CnnPolicy"
-    prefix = "ppo"
-    policy_kwargs = {
-        "features_extractor_class": MinigridFeaturesExtractor,
-        "features_extractor_kwargs": {"features_dim": config["features_dim"]},
-        "normalize_images": config["normalize_images"],
-    }
-    if method == "ppo_lstm":
-        from src.algorithms.recurrent_ppo import BudgetedRecurrentPPO
-
-        algorithm = BudgetedRecurrentPPO
-        policy = "CnnLstmPolicy"
-        prefix = "ppo_lstm"
-        policy_kwargs.update(
-            share_features_extractor=True,
-            net_arch={"pi": [64, 64], "vf": [64, 64]},
-            **config["recurrent"],
-        )
-    elif method != "baseline":
-        raise ValueError(f"Unknown method: {method}")
 
     stamp = datetime.now(timezone.utc).strftime(
         "%Y%m%dT%H%M%S%fZ"
     )
     output = output_dir or (
-        PROJECT_ROOT / "runs" / f"{prefix}_{stamp}_seed{config['seed']}"
+        PROJECT_ROOT / "runs" / f"{config['method']}_{stamp}_seed{config['seed']}"
     )
     output.mkdir(parents=True, exist_ok=False)
     (output / "checkpoints").mkdir()
 
     write_json(output / "config.json", config)
     write_json(output / "eval_seeds.json", seeds)
+    control = RunControl(output, heartbeat, stop_file, deadline=deadline)
+    write_json(output / "status.json", {"status": "initializing"})
 
     write_metadata(output, config, seeds, stamp)
 
-    train_env = make_env(
+    train_env = make_policy_env(
         config["train_env_id"],
+        config["method"],
         output / "train.monitor.csv",
+        mixed_sizes=config["method"] == "recurrent_mixed",
+        warmup_steps=config.get("training_warmup_steps", 0),
     )
     model = None
 
     try:
-        model = algorithm(
-            policy,
+        model_class = model_class_for(config["method"])
+        recurrent = model_class is BudgetedRecurrentPPO
+        policy_kwargs = {
+            "features_extractor_class": MinigridFeaturesExtractor,
+            "features_extractor_kwargs": {"features_dim": config["features_dim"]},
+            "normalize_images": config["normalize_images"],
+        }
+        if config["method"] == "capacity_control":
+            policy_kwargs["net_arch"] = config["policy_net_arch"]
+        if recurrent:
+            policy_kwargs.update(share_features_extractor=True, net_arch={"pi": [64, 64], "vf": [64, 64]})
+            policy_kwargs.update(config["recurrent"])
+        model = model_class(
+            "CnnLstmPolicy" if recurrent else "CnnPolicy",
             train_env,
             seed=config["seed"],
             device=config["device"],
@@ -73,7 +72,8 @@ def run_training(config, seeds, output_dir=None):
             verbose=1,
             **config["ppo"],
         )
-        model.experiment_method = method
+        model.experiment_method = config["method"]
+        model.run_control = control
 
         model.set_logger(
             configure(
@@ -141,6 +141,7 @@ def run_training(config, seeds, output_dir=None):
         restored = load_checkpoint(
             output / "final_model.zip", device="cpu"
         )
+        restored.run_control = control
 
         for name, value in model.policy.state_dict().items():
             if not torch.equal(
@@ -190,7 +191,14 @@ def run_training(config, seeds, output_dir=None):
         )
 
         summary = {
-            "method": method,
+            "status": "completed",
+            "method": config["method"],
+            "policy_parameter_count": sum(p.numel() for p in model.policy.parameters()),
+            "parameter_count": sum(p.numel() for p in model.policy.parameters()),
+            "training_steps_by_grid_size": (
+                train_env.get_attr("steps_by_size")[0] if isinstance(train_env, VecEnv)
+                else train_env.get_wrapper_attr("steps_by_size")
+            ),
             "purpose": config["purpose"],
             "seed": config["seed"],
             "requested_steps": config["total_steps"],
@@ -199,7 +207,6 @@ def run_training(config, seeds, output_dir=None):
             "update_rollout_sizes": model.update_rollout_sizes,
             "policy_parameters_finite": finite,
             "policy_parameters_changed": changed,
-            "policy_parameter_count": sum(p.numel() for p in model.policy.parameters()),
             "checkpoint_reload_verified": True,
             "training_seconds": training_seconds,
             "evaluation_seconds": callback.evaluation_seconds,
@@ -213,11 +220,24 @@ def run_training(config, seeds, output_dir=None):
         }
 
         write_json(output / "summary.json", summary)
+        write_json(output / "status.json", {"status": "completed", "actual_steps": model.num_timesteps})
         print(
             json.dumps(summary, indent=2, allow_nan=False),
             flush=True,
         )
 
+    except TrainingInterrupted as error:
+        if model is not None:
+            model.save(output / "interrupted_model.zip")
+        write_json(output / "status.json", {
+            "status": "interrupted", "reason": str(error),
+            "actual_steps": model.num_timesteps if model else 0,
+            "policy_update_step": model.policy_update_step if model else 0,
+        })
+        raise SystemExit(2) from error
+    except Exception as error:
+        write_json(output / "status.json", {"status": "failed", "reason": repr(error)})
+        raise
     finally:
         train_env.close()
         if model is not None and hasattr(model, "_logger"):

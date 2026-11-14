@@ -12,8 +12,11 @@ requires-python = ">=3.11,<3.12"
 # The complete runtime/development environment is defined in environment.yml.
 
 [tool.setuptools]
-py-modules = ["train"]
+py-modules = ["train", "evaluate", "analyze", "run_experiments", "export_trajectories"]
 
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["src", "src.*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

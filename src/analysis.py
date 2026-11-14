@@ -16,6 +16,7 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter, MultipleLocator
 
 from src.checkpoints import load_checkpoint
+from src.algorithms import canonical_method
 from src.outputs import write_json
 
 
@@ -63,7 +64,7 @@ def load_run(path, method):
         for name in ("config", "metadata", "summary", "eval_seeds")
     }
     config, summary, metadata = (documents[name] for name in ("config", "summary", "metadata"))
-    if config.get("method", "baseline") != method:
+    if canonical_method(config.get("method", "baseline")) != canonical_method(method):
         raise ValueError(f"Unexpected method in {path}")
     if config["total_steps"] != 1000000 or summary["actual_steps"] != 1000000:
         raise ValueError("This comparison requires completed million-step runs")
@@ -85,7 +86,7 @@ def load_run(path, method):
         raise ValueError("Incomplete evaluation records or development curve")
     groups = defaultdict(list)
     for row in episodes:
-        if row["method"] != method or int(row["train_seed"]) != config["seed"]:
+        if canonical_method(row["method"]) != canonical_method(method) or int(row["train_seed"]) != config["seed"]:
             raise ValueError("Evaluation method/seed mismatch")
         expected_success = int(row["terminated"] == "True" and float(row["return"]) > 0)
         if int(row["success"]) != expected_success:
@@ -116,7 +117,7 @@ def load_run(path, method):
     parameters = sum(parameter.numel() for parameter in model.policy.parameters())
     del model
     training = {
-        "method": method, "train_seed": config["seed"], "parameters": parameters,
+        "method": config.get("method", "baseline"), "train_seed": config["seed"], "parameters": parameters,
         "development_auc_normalized": auc, "steps_to_first_80_percent": first80,
         "late_checkpoints": len(late), "late_mean_success_percent": mean(late),
         "late_min_success_percent": min(late), "late_max_success_percent": max(late),
@@ -231,7 +232,7 @@ def plot_results(baseline, recurrent, directory, seed):
 
 def compare_runs(baseline_path, recurrent_path, output_root):
     baseline = load_run(baseline_path, "baseline")
-    recurrent = load_run(recurrent_path, "ppo_lstm")
+    recurrent = load_run(recurrent_path, "recurrent")
     ignored = {"method", "purpose", "recurrent"}
     for key in baseline["config"].keys() | recurrent["config"].keys():
         if key not in ignored and baseline["config"].get(key) != recurrent["config"].get(key):
@@ -244,9 +245,15 @@ def compare_runs(baseline_path, recurrent_path, output_root):
     for package, version in baseline["metadata"]["packages"].items():
         if recurrent["metadata"]["packages"].get(package) != version:
             raise ValueError(f"Unmatched core package: {package}")
-    for source in ("src/models/cnn.py", "src/envs.py", "src/algorithms/ppo.py"):
-        if baseline["metadata"]["source_sha256"][source] != recurrent["metadata"]["source_sha256"][source]:
+    aliases = {"src/models/cnn.py": "model.py", "src/envs.py": "environments.py",
+               "src/algorithms/ppo.py": "budgeted_ppo.py"}
+    left, right = [run["metadata"]["source_sha256"] for run in (baseline, recurrent)]
+    for source, legacy in aliases.items():
+        a, b = left.get(source, left.get(legacy)), right.get(source, right.get(legacy))
+        if a is None or b is None or a != b:
             raise ValueError(f"Changed shared source: {source}")
+    if left.get("src/algorithms/budget.py") != right.get("src/algorithms/budget.py"):
+        raise ValueError("Changed shared source: src/algorithms/budget.py")
 
     seed = baseline["config"]["seed"]
     name = f"seed{seed}_comparison"

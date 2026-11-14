@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 
+from src.algorithms import canonical_method
+
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -29,11 +31,26 @@ def load_config(args, root=PROJECT_ROOT):
     config.setdefault("eval_at_start", False)
     config.setdefault("eval_deterministic", True)
     config.setdefault("n_envs", 1)
-    config.setdefault("method", "baseline")
+    config["method"] = canonical_method(config.get("method", "baseline"))
+    if config["method"] not in {"baseline", "recurrent", "frame_stack", "recurrent_mixed", "capacity_control"}:
+        raise ValueError("Unknown policy method")
+    if config["method"] == "recurrent_mixed" and config.get("training_sizes") != [6, 7]:
+        raise ValueError("The mixed-size experiment requires training_sizes=[6, 7]")
+    if "training_sizes" in config and config["method"] != "recurrent_mixed":
+        raise ValueError("training_sizes belongs to the mixed-size experiment")
+    warmup = config.get("training_warmup_steps", 0)
+    if type(warmup) is not int or warmup < 0:
+        raise ValueError("training_warmup_steps must be a nonnegative integer")
+    if warmup and config["method"] != "recurrent_mixed":
+        raise ValueError("Warmup applies only to mixed-size recurrent training")
+    if config["method"] == "frame_stack" and config.get("frame_stack", 4) != 4:
+        raise ValueError("The frame-stack comparison uses exactly four frames")
 
-    if config["method"] not in ("baseline", "ppo_lstm"):
-        raise ValueError("method must be baseline or ppo_lstm")
-    if config["method"] == "ppo_lstm":
+    if getattr(args, "eval_episodes", None) is not None:
+        config["purpose"] = "validation"
+        config["eval_episodes"] = args.eval_episodes
+
+    if config["method"] in {"recurrent", "recurrent_mixed"}:
         recurrent = config["recurrent"]
         for name in ("lstm_hidden_size", "n_lstm_layers"):
             if type(recurrent[name]) is not int or recurrent[name] <= 0:
@@ -42,11 +59,11 @@ def load_config(args, root=PROJECT_ROOT):
             recurrent["shared_lstm"] is not False
             or recurrent["enable_critic_lstm"] is not True
         ):
-            raise ValueError("ppo_lstm requires independent actor and critic LSTMs")
+            raise ValueError("Recurrent methods require independent actor and critic LSTMs")
 
     if config["device"] != "cpu" or config["n_envs"] != 1:
         raise ValueError(
-            "These experiments support CPU with one training environment"
+            "This baseline supports CPU with one training environment"
         )
 
     for name in (
@@ -78,7 +95,7 @@ def load_config(args, root=PROJECT_ROOT):
 
     # Contrib normalizes advantages in every minibatch. A singleton minibatch
     # has undefined sample standard deviation, even in a larger rollout.
-    if config["method"] == "ppo_lstm":
+    if config["method"] in {"recurrent", "recurrent_mixed"}:
         batch_size = config["ppo"]["batch_size"]
         if type(batch_size) is not int or batch_size < 2:
             raise ValueError("Recurrent batch_size must be an integer >= 2")
@@ -94,6 +111,9 @@ def load_config(args, root=PROJECT_ROOT):
         seeds = json.loads(
             seeds_path.read_text(encoding="utf-8")
         )
+
+        if getattr(args, "eval_episodes", None) is not None:
+            seeds = {split: values[:args.eval_episodes] for split, values in seeds.items()}
 
         if set(seeds) != {"development", "final_test"}:
             raise ValueError(

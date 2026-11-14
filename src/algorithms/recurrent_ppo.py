@@ -1,46 +1,35 @@
-"""SB3-Contrib RecurrentPPO with the same exact budget as the baseline."""
+"""Upstream RecurrentPPO with exact budgets and sequence diagnostics."""
 
 from sb3_contrib import RecurrentPPO
 
+from src.algorithms.budget import ExactBudget
 
-class BudgetedRecurrentPPO(RecurrentPPO):
-    def __init__(self, *args, exact_budget=True, **kwargs):
-        self.exact_budget = exact_budget
-        self.policy_update_step = 0
-        self.update_rollout_sizes = []
-        super().__init__(*args, **kwargs)
 
-    def collect_rollouts(self, env, callback, rollout_buffer, n_rollout_steps):
-        if env.num_envs != 1:
-            raise ValueError("This experiment requires one training environment")
-
-        steps = n_rollout_steps
-        if self.exact_budget:
-            steps = min(steps, self._total_timesteps - self.num_timesteps)
-        if steps < 2:
-            raise ValueError("A rollout must contain at least two transitions")
-
-        if rollout_buffer.buffer_size != steps:
-            # Resize observations AND all four actor/critic h/c state arrays.
-            # Keep the live LSTM states: a rollout boundary is not an episode end.
-            hidden_shape = (steps, *rollout_buffer.hidden_state_shape[1:])
-            rollout_buffer = type(rollout_buffer)(
-                steps,
-                self.observation_space,
-                self.action_space,
-                hidden_shape,
-                device=self.device,
-                gamma=self.gamma,
-                gae_lambda=self.gae_lambda,
-                n_envs=env.num_envs,
-            )
-            self.rollout_buffer = rollout_buffer
-
-        # Preserve upstream sequence handling, timeout bootstrapping and GAE.
-        return super().collect_rollouts(env, callback, rollout_buffer, steps)
+class BudgetedRecurrentPPO(ExactBudget, RecurrentPPO):
+    """LSTM PPO preserving the upstream recurrent buffer and timeout handling."""
 
     def train(self):
-        # Upstream handles sequence padding, loss masks and truncated BPTT.
-        super().train()
-        self.policy_update_step = self.num_timesteps
-        self.update_rollout_sizes.append(self.rollout_buffer.buffer_size)
+        # Observe the upstream samples without changing sequence generation or RNGs.
+        buffer = self.rollout_buffer
+        original_get = buffer.get
+        lengths = []
+        padding = []
+
+        def measured_get(batch_size=None):
+            for sample in original_get(batch_size):
+                mask = sample.mask
+                valid = int(mask.sum().item())
+                n_sequences = sample.lstm_states.pi[0].shape[1]
+                lengths.append(valid / n_sequences)
+                padding.append(1 - valid / mask.numel())
+                yield sample
+
+        buffer.get = measured_get
+        # ExactBudget.train invokes the control after the completed update.
+        try:
+            super().train()
+        finally:
+            del buffer.get
+            if lengths:
+                self.logger.record("train/mean_sequence_length", sum(lengths) / len(lengths))
+                self.logger.record("train/padding_fraction", sum(padding) / len(padding))

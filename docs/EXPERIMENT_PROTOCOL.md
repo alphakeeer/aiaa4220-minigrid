@@ -1,5 +1,11 @@
 # Experiment Protocol
 
+The partner's 2026-11-10 comparison is specified in
+[`MEMORY_EXPERIMENTS.md`](MEMORY_EXPERIMENTS.md). Its additional frame-stack,
+capacity and size-exposure experiments are retained as separate comparisons.
+The 2026-11-14 integration preserves their settings and the main branch's
+module layout; result cohorts from different hosts remain separate.
+
 This document defines the MiniGrid baseline and controlled-comparison protocol.
 It follows Sections 2 and 3.1 of the course handbook. The seed values, evaluation
 split, metric definitions, and uncertainty method below are team protocol
@@ -17,7 +23,8 @@ The three runs include one with zero final success. The team has selected a
 recurrent policy as the primary modification; the two-LSTM implementation and
 configuration are now specified below. The local seed-1 comparison is recorded
 in [its case study](../results/summary/seed1_comparison/REPORT.md); the complete
-three-seed recurrent comparison remains pending. The earlier 10,240-step smoke run is also an installation check,
+three-seed recurrent comparison on the WSL host remains pending; the partner's
+separate macOS cohort is documented in `MEMORY_EXPERIMENTS.md` and README. The earlier 10,240-step smoke run is also an installation check,
 not a reported full-budget experiment. Freeze and commit
 the applicable configuration and protocol before reported runs; record later
 changes in `docs/DECISIONS.md`.
@@ -146,10 +153,11 @@ exploration must be disclosed separately from the primary comparison.
   an explicitly documented change is necessary for recurrent sequence learning.
   Record those differences and both models' parameter counts; avoid attributing
   any observed benefit exclusively to memory without supporting evidence.
-- Planned ablations, if any: none designated. If added, define them before
-  execution, label them separately, and retain one primary comparison.
+- Additional comparisons and memory-reset diagnostics are specified in
+  `MEMORY_EXPERIMENTS.md`, `FOLLOWUP_PROTOCOL.md`, and `CURRICULUM_PROTOCOL.md`.
+  Retain one primary baseline-versus-LSTM comparison.
 
-The primary settings are stored in `configs/ppo_lstm.json`. Both MLP heads
+The primary settings are stored in `configs/ppo_recurrent.json` (`ppo_lstm.json` remains a compatibility alias). Both MLP heads
 remain `[64, 64]` with Tanh; the CNN remains unchanged with 128 output features.
 Each LSTM is unidirectional with no dropout, receives only CNN features, and
 maintains its own hidden and cell state. No previous action, reward or head
@@ -274,9 +282,9 @@ reload. The latter also verified the 50,000-step checkpoint with
 included by a repository clone.
 
 Three-seed full-budget training and evaluation are complete and checked. The
-documented statistics include seed 1's zero-success result. Reusable aggregation
-and plot-generation scripts, plus video/trajectory export, remain necessary for
-reporting; documented arithmetic does not imply those tools are implemented.
+documented statistics include seed 1's zero-success result. Aggregation, plots, memory-reset diagnostics and JSON/PNG/SVG trajectory export
+are implemented. Video production and final report/presentation remain separate
+deliverables.
 The recurrent method is implemented with its own exact-budget adapter and a
 shared state-aware evaluator. Regression and short-run validation evidence is
 recorded in `ENVIRONMENT_VALIDATION.md`; the complete three-seed recurrent
