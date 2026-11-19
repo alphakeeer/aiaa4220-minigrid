@@ -7,6 +7,9 @@ the handbook's memory option. Training, memory diagnostics, and controlled follo
 The recurrent method adds separate actor/critic LSTMs; completed experiments
 from different hosts are documented separately below.
 
+The [experiment history](docs/EXPERIMENT_HISTORY.md) traces the project from
+repository setup through the final five-seed zero-shot evaluation.
+
 The comparison rules and working hypothesis are recorded in
 [`docs/EXPERIMENT_PROTOCOL.md`](docs/EXPERIMENT_PROTOCOL.md).
 

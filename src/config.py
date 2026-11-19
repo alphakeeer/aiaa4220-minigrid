@@ -36,15 +36,28 @@ def load_config(args, root=PROJECT_ROOT):
         raise ValueError("Unknown policy method")
     if config["method"] == "recurrent_mixed" and config.get("training_sizes") != [6, 7]:
         raise ValueError("The mixed-size experiment requires training_sizes=[6, 7]")
-    if "training_sizes" in config and config["method"] != "recurrent_mixed":
-        raise ValueError("training_sizes belongs to the mixed-size experiment")
+    if "training_sizes" in config and (
+        config["training_sizes"] != [6, 7]
+        or config["method"] not in {"baseline", "recurrent_mixed"}
+        or config["train_env_id"] != "MiniGrid-DoorKey-6x6-v0"
+    ):
+        raise ValueError("Mixed-size training requires DoorKey 6x6 and training_sizes=[6, 7]")
     warmup = config.get("training_warmup_steps", 0)
     if type(warmup) is not int or warmup < 0:
         raise ValueError("training_warmup_steps must be a nonnegative integer")
-    if warmup and config["method"] != "recurrent_mixed":
-        raise ValueError("Warmup applies only to mixed-size recurrent training")
+    if warmup and "training_sizes" not in config:
+        raise ValueError("Warmup applies only to mixed-size training")
     if config["method"] == "frame_stack" and config.get("frame_stack", 4) != 4:
         raise ValueError("The frame-stack comparison uses exactly four frames")
+    encoding = config.get("observation_encoding", "ordinal")
+    if encoding not in {"ordinal", "one_hot"} or (
+        encoding == "one_hot" and (config["method"] == "frame_stack" or config["normalize_images"])
+    ):
+        raise ValueError("One-hot encoding requires unstacked and unnormalized MiniGrid observations")
+    if config.get("mask_training") and (
+        config["method"] != "recurrent_mixed" or config["normalize_images"] or config["ppo"]["use_sde"]
+    ):
+        raise ValueError("Training masks require unnormalized recurrent DoorKey inputs and categorical sampling")
 
     if getattr(args, "eval_episodes", None) is not None:
         config["purpose"] = "validation"

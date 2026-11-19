@@ -26,6 +26,8 @@ events.out.tfevents.*
 !/docs/results/**/
 !/docs/results/**/README.md
 !/docs/results/summary/seed1_comparison/REPORT.md
+!/docs/results/summary/next_experiments/REPORT.md
+!/docs/results/summary/high_score/REPORT.md
 !/docs/results/**/.gitkeep
 /artifacts/**
 !/artifacts/**/

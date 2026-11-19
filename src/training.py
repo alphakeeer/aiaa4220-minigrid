@@ -17,6 +17,7 @@ from src.envs import make_policy_env
 from src.evaluation import FixedEvaluation
 from src.experiments.control import RunControl, TrainingInterrupted
 from src.models.cnn import MinigridFeaturesExtractor
+from src.models.masked_policy import MaskedDoorKeyPolicy
 from src.outputs import write_json, write_metadata
 
 
@@ -44,7 +45,7 @@ def run_training(config, seeds, output_dir=None, *, heartbeat=None, stop_file=No
         config["train_env_id"],
         config["method"],
         output / "train.monitor.csv",
-        mixed_sizes=config["method"] == "recurrent_mixed",
+        mixed_sizes="training_sizes" in config,
         warmup_steps=config.get("training_warmup_steps", 0),
     )
     model = None
@@ -57,13 +58,18 @@ def run_training(config, seeds, output_dir=None, *, heartbeat=None, stop_file=No
             "features_extractor_kwargs": {"features_dim": config["features_dim"]},
             "normalize_images": config["normalize_images"],
         }
+        if "observation_encoding" in config:
+            policy_kwargs["features_extractor_kwargs"]["observation_encoding"] = config["observation_encoding"]
         if config["method"] == "capacity_control":
             policy_kwargs["net_arch"] = config["policy_net_arch"]
         if recurrent:
             policy_kwargs.update(share_features_extractor=True, net_arch={"pi": [64, 64], "vf": [64, 64]})
             policy_kwargs.update(config["recurrent"])
+        policy = "CnnLstmPolicy" if recurrent else "CnnPolicy"
+        if config.get("mask_training"):
+            policy = MaskedDoorKeyPolicy
         model = model_class(
-            "CnnLstmPolicy" if recurrent else "CnnPolicy",
+            policy,
             train_env,
             seed=config["seed"],
             device=config["device"],
@@ -219,6 +225,8 @@ def run_training(config, seeds, output_dir=None, *, heartbeat=None, stop_file=No
             "final_evaluation": final,
         }
 
+        if "training_sizes" in config:
+            summary["first_size7_episode_start_step"] = train_env.unwrapped.first_size7_episode_start_step
         write_json(output / "summary.json", summary)
         write_json(output / "status.json", {"status": "completed", "actual_steps": model.num_timesteps})
         print(

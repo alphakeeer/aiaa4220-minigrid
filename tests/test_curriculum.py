@@ -1,5 +1,6 @@
 """Staged map sizes preserve the original recurrent warmup behavior."""
 
+import pytest
 import torch
 
 from src.envs import make_env
@@ -25,12 +26,13 @@ def test_curriculum_waits_for_warmup_before_size_changes():
         env.close()
 
 
-def test_recurrent_warmup_matches_standard_updates():
-    standard = new_model("recurrent")
+@pytest.mark.parametrize("method", ["baseline", "recurrent"])
+def test_curriculum_warmup_matches_standard_updates(method):
+    standard = new_model(method)
     staged = None
     try:
         standard.learn(32)
-        staged = new_model("recurrent", env=make_env(ENV_ID, mixed_sizes=True, warmup_steps=10000))
+        staged = new_model(method, env=make_env(ENV_ID, mixed_sizes=True, warmup_steps=10000))
         staged.learn(32)
         for name, value in standard.policy.state_dict().items():
             assert torch.equal(value, staged.policy.state_dict()[name]), name

@@ -14,6 +14,7 @@ class MixedSizeDoorKeyEnv(DoorKeyEnv):
     def __init__(self, *args, warmup_steps=0, **kwargs):
         self.total_training_steps = 0
         self.warmup_steps = warmup_steps
+        self.first_size7_episode_start_step = None
         super().__init__(*args, **kwargs)
 
     def _gen_grid(self, width, height):
@@ -23,6 +24,8 @@ class MixedSizeDoorKeyEnv(DoorKeyEnv):
         super()._gen_grid(size, size)
 
     def step(self, action):
+        if self.width == 7 and self.first_size7_episode_start_step is None:
+            self.first_size7_episode_start_step = self.total_training_steps + 1
         transition = super().step(action)
         self.total_training_steps += 1
         return transition

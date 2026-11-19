@@ -75,6 +75,7 @@ comparison and the root README for training and supervised suite commands.
 - `ppo_capacity_control.json`: parameter-matched feed-forward heads; fresh follow-up test seeds.
 - `ppo_recurrent_mixed.json`: uniform 6x6/7x7 training with the same LSTM.
 - `ppo_recurrent_curriculum.json`: 500,000 steps of 6x6 warmup followed by mixed-size training.
+- `ppo_baseline_curriculum.json`: the same schedule with the original feed-forward PPO policy.
 - `eval_seeds_followup.json`: fresh final-test seeds 5000000-5000099.
 - `eval_seeds_curriculum.json`: independent final-test seeds 6000000-6000099.
 
@@ -82,3 +83,8 @@ These follow-ups retain their original configurations and are separate from the
 primary baseline-versus-LSTM comparison. New runs record `status.json`,
 `parameter_count` (also `policy_parameter_count` for older consumers), and
 per-grid-size interaction counts. Original result files retain their names and metadata.
+
+`observation_encoding: "one_hot"` independently encodes the object, color and
+state channels inside the CNN. It requires unstacked, unnormalized observations.
+The default preserves the original integer input. The follow-up procedure and
+its separate map splits are in [the execution plan](../docs/NEXT_EXPERIMENTS.md).
