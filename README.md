@@ -9,6 +9,7 @@ from different hosts are documented separately below.
 
 The [experiment history](docs/EXPERIMENT_HISTORY.md) traces the project from
 repository setup through the final five-seed zero-shot evaluation.
+For report analysis, see the [shared data and checkpoint guide](docs/results/raw/memory_primary/README.md).
 
 The comparison rules and working hypothesis are recorded in
 [`docs/EXPERIMENT_PROTOCOL.md`](docs/EXPERIMENT_PROTOCOL.md).

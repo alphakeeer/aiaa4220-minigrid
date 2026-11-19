@@ -1,0 +1,61 @@
+{
+  "purpose": "comparison",
+  "train_env_id": "MiniGrid-DoorKey-6x6-v0",
+  "eval_env_ids": [
+    "MiniGrid-DoorKey-6x6-v0",
+    "MiniGrid-DoorKey-8x8-v0"
+  ],
+  "total_steps": 1000000,
+  "exact_budget": true,
+  "seed": 2,
+  "training_seeds": [
+    0,
+    1,
+    2
+  ],
+  "eval_episodes": 100,
+  "eval_seeds_file": "eval_seeds.json",
+  "eval_at_start": true,
+  "eval_deterministic": true,
+  "checkpoint_interval": 50000,
+  "device": "cpu",
+  "n_envs": 1,
+  "torch_threads": 1,
+  "features_dim": 128,
+  "normalize_images": false,
+  "ppo": {
+    "learning_rate": 0.0003,
+    "n_steps": 2048,
+    "batch_size": 64,
+    "n_epochs": 10,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip_range": 0.2,
+    "clip_range_vf": null,
+    "normalize_advantage": true,
+    "ent_coef": 0,
+    "vf_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "use_sde": false,
+    "sde_sample_freq": -1,
+    "target_kl": null
+  },
+  "method": "recurrent",
+  "recurrent": {
+    "lstm_hidden_size": 128,
+    "n_lstm_layers": 1,
+    "shared_lstm": false,
+    "enable_critic_lstm": true,
+    "share_features_extractor": true,
+    "net_arch": {
+      "pi": [
+        64,
+        64
+      ],
+      "vf": [
+        64,
+        64
+      ]
+    }
+  }
+}

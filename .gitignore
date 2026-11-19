@@ -28,6 +28,16 @@ events.out.tfevents.*
 !/docs/results/summary/seed1_comparison/REPORT.md
 !/docs/results/summary/next_experiments/REPORT.md
 !/docs/results/summary/high_score/REPORT.md
+!/docs/results/raw/memory_primary/*/evaluation.csv
+!/docs/results/raw/memory_primary/*/learning_curve.csv
+!/docs/results/raw/memory_primary/*/config.json
+!/docs/results/raw/memory_primary/*/eval_seeds.json
+!/docs/results/raw/memory_primary/*/metadata.json
+!/docs/results/raw/memory_primary/*/summary.json
+!/docs/results/raw/memory_primary/aggregate.csv
+!/docs/results/raw/memory_primary/memory_reset.csv
+!/docs/results/raw/memory_primary/SHA256SUMS
+!/docs/results/raw/memory_primary/.gitattributes
 !/docs/results/**/.gitkeep
 /artifacts/**
 !/artifacts/**/

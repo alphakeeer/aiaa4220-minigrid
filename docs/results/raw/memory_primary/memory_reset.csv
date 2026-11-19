@@ -1,0 +1,7 @@
+train_seed,env_id,memory_mode,episodes,success_rate,mean_return,median_successful_steps
+0,MiniGrid-DoorKey-6x6-v0,reset_each_step,100,0.63,0.612025,11.0
+0,MiniGrid-DoorKey-8x8-v0,reset_each_step,100,0.35,0.3417875,15.0
+1,MiniGrid-DoorKey-6x6-v0,reset_each_step,100,0.83,0.8045750000000002,12.0
+1,MiniGrid-DoorKey-8x8-v0,reset_each_step,100,0.17,0.16623125000000002,15.0
+2,MiniGrid-DoorKey-6x6-v0,reset_each_step,100,0.68,0.658625,12.0
+2,MiniGrid-DoorKey-8x8-v0,reset_each_step,100,0.03,0.029381250000000005,13.0
