@@ -1,0 +1,10 @@
+[
+  {"id": "task", "text": "Meet our agent. Its mission: grab the key, open the door, and reach the goal, while seeing only a small window around it."},
+  {"id": "baseline", "text": "A CNN plus PPO baseline solves 91 percent of six-by-six rooms, but only 48 percent of unseen eight-by-eight rooms."},
+  {"id": "lstm", "text": "Fix one: memory. With an LSTM, six-by-six hits 99 percent. Wipe its memory, and eight-by-eight falls to 18. The memory matters."},
+  {"id": "curriculum", "text": "Fix two: a curriculum. Small rooms first, bigger ones later. Mixing sizes from the start collapsed, but staging lifts eight-by-eight from 55 to 89."},
+  {"id": "onehot", "text": "Fix three: one-hot inputs, so object IDs aren't read as quantities. A smaller gain, to 92."},
+  {"id": "sampling", "text": "Yet greedy agents still spin in loops. At test time, sampling from the policy breaks them: 99.1. Add a simple planner: 99.9."},
+  {"id": "limits", "text": "Still open: top scores rely on test-time tricks, seeds vary, and training costs three times more."},
+  {"id": "future", "text": "Next, we want to learn these fixes during training. Let's dive in."}
+]
