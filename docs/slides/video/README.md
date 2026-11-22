@@ -1,7 +1,9 @@
 # Presentation intro video
 
 60-second ASCII-terminal explainer played before the slides (Chinese captions, no voice-over,
-synthesized 8-bit music and sound effects). Output: `artifacts/videos/explainer_zh.mp4` (ignored by Git).
+synthesized 8-bit music and sound effects). Each improvement opens with a module card (the problem
+it targets and a diff of what changed), and a module stack under the header shows what has been
+added so far. Output: `artifacts/videos/explainer_zh.mp4` (ignored by Git).
 
 ## Rebuild
 
