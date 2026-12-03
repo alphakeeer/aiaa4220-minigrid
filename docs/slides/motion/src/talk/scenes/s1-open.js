@@ -47,14 +47,14 @@ export function episodeTimeline(svg, y, { x0 = TLX, w = TLW, end = 640, color = 
   };
   return {
     g, X, mark,
-    set(a, st) {
+    set(a, st, markerOpacity = {}) {
       svgVis(g, a);
       const e1 = X(Math.min(st, 10)), e2 = st > 10 ? X(st) : X(10) + w * 0.035;
       fill.setAttribute('x2', e1.toFixed(1));
       fill2.setAttribute('x2', e2.toFixed(1));
       fill2.style.visibility = st > 10 ? 'visible' : 'hidden';
       cur.setAttribute('cx', X(st).toFixed(1));
-      for (const k in marks) { const { m, st: ms } = marks[k]; const p = clamp((st - ms) / 0.8); m.style.visibility = p > 0 ? 'visible' : 'hidden'; m.style.opacity = String(p); m.style.transform = `translate(0,${(1 - p) * 8}px)`; }
+      for (const k in marks) { const { m, st: ms } = marks[k]; const p = markerOpacity[k] ?? clamp((st - ms) / 0.8); m.style.visibility = p > 0 ? 'visible' : 'hidden'; m.style.opacity = String(p); m.style.transform = `translate(0,${(1 - p) * 8}px)`; }
     },
   };
 }

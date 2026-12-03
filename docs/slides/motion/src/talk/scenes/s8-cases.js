@@ -1,4 +1,4 @@
-// Scene 8 · successes and failures (Member 3). 8a–8c are also the demo video.
+// Scene 8 · successes and failures (Member 3).
 import { put, io, fade, draw, clamp, lerp, ease, COL, DATA, simulate, at, svgIn, svgVis, s, heads, note, depth, worldBox, moveBox, dotField, blockXY, hash } from './kit.js';
 import { episodeTimeline } from './s1-open.js';
 
@@ -46,9 +46,16 @@ export default {
       // frame: solid for the success, hollow dashed for failures (hollow = failure)
       const fr = s('rect', { x: MX[i] - 7, y: MY - 7, width: MW + 14, height: MW + 14, rx: 9, fill: 'none', stroke: ok ? COL.goal : COL.fail, 'stroke-width': 3, 'stroke-dasharray': ok ? '' : '10 8', style: 'visibility:hidden' });
       B.svg.append(fr);
-      // the two headings it alternates between once stuck (for a calm, slow wiggle while fast-forwarding)
-      const tail = DATA.traces[c.key].states.slice(8, 10).map((q) => q[2] * 90);
-      return { ...c, B, sim, lab, ev, fr, ok, tail, i };
+      // A fixed viewport lets the camera examine the doorway without moving the labels.
+      const viewport = s('svg', { x: MX[i], y: MY, width: MW, height: MW, style: 'overflow:hidden' });
+      B.svg.insertBefore(viewport, fr);
+      viewport.append(B.world.g);
+      B.world.g.removeAttribute('transform');
+      const [doorX, doorY] = sim.map.door;
+      const crop = 3.5 * CELL;
+      const cropX = clamp((doorX + 0.5) * CELL - crop / 2, 0, MW - crop);
+      const cropY = clamp((doorY + 0.5) * CELL - crop / 2, 0, MW - crop);
+      return { ...c, B, sim, lab, ev, fr, ok, viewport, crop, cropX, cropY };
     });
     const tsvg = svgIn(front);
     const tl = episodeTimeline(tsvg, 860, { x0: 330, w: 1260 });
@@ -108,39 +115,52 @@ export default {
     return (T) => {
       const exit = T.P(ctx.next, 0, 0.3);
       hd(T, exit);
-      // shared clock: walking pace to step 18, then fast-forward to 640
-      const walkA = 6 * T.L('8a', 0.12, 0.95);
-      const walkB = 12 * T.L('8b', 0.02, 0.4);
-      const ffP = T.P('8b', 0.44, 0.88, (p) => p * p * (3 - 2 * p) * 0.35 + p ** 3 * 0.65);
-      const S = T.started('8b') ? 6 + walkB + 622 * ffP : walkA;
-      const ff = S > 18.5;
+      // Hold on pickup and unlocking before the four traces diverge.
+      const shared = 3 * T.L('8a', 0.15, 0.44) + 3 * T.L('8a', 0.54, 0.86);
+      const successEnd = cases[0].sim.n - 1;
+      const successStep = shared + (successEnd - 6) * T.L('8b', 0.04, 0.33);
+      const focusIn = T.P('8b', 0, 0.05);
+      const restore = T.P('8b', 0.91, 0.98);
       const shrink = T.P('8c', 0, 0.35, ease.inOut);
       const out = T.P('8d', 0, 0.3);
       cases.forEach((c, i) => {
         const appear = T.P('8a', 0.02 + i * 0.03, 0.15 + i * 0.03);
-        const st = c.ok ? Math.min(S, c.sim.n - 1) : Math.min(S, 640);
-        const A = at(c.sim, st);
-        if (!c.ok && ff && st < 639.5) {
-          const w = 0.5 - 0.5 * Math.cos(2 * Math.PI * 0.9 * T.t);
-          if (c.key === 'ppo_s1') A.door = Math.floor(T.t * 2.5) % 2 ? 'open' : 'closed';
-          else { A.ang = lerp(c.tail[0], c.tail[1] + (c.tail[1] - c.tail[0] > 180 ? -360 : c.tail[0] - c.tail[1] > 180 ? 360 : 0), w); }
-        }
-        c.B.world.set(A);
+        // Each failure shows the first few actual actions after unlocking,
+        // then cuts to its recorded terminal state as the timeout label arrives.
+        const start = 0.37 + (i - 1) * 0.18;
+        const focus = c.ok
+          ? focusIn * (1 - T.P('8b', 0.35, 0.40))
+          : T.P('8b', start, start + 0.035) * (1 - T.P('8b', start + 0.15, start + 0.19));
+        const excerpt = T.L('8b', start + 0.025, start + 0.14);
+        const finalStep = c.sim.n - 1;
+        const st = c.ok ? successStep : excerpt < 1 ? shared + 4 * excerpt : finalStep;
+        const zoom = c.ok ? 0 : focus;
+        const span = lerp(MW, c.crop, zoom);
+        c.viewport.setAttribute('viewBox', [zoom * c.cropX, zoom * c.cropY, span, span].join(' '));
+        c.B.world.set(at(c.sim, st));
         c.B.world.trail(0, c.sim, st);
         if (!c.ok) {
           const [hx, hy] = c.sim.trace.states.at(-1);
-          c.B.world.heat([[hx, hy, clamp((S - 8) / 260)]], COL.ink2);
+          c.B.world.heat([[hx, hy, clamp((st - 8) / 260)]], COL.ink2);
         }
         c.B.el._base = boxT(shrink, [MX[i], MY, MW], [SMALL.xs[i], SMALL.y, SMALL.w]);
         io(c.B.el, appear, out, { dy: 12, blur: 4, s0: 1 });
-        const done = c.ok ? T.P('8b', 0.4, 0.5) : T.P('8b', 0.86 + (i - 1) * 0.035, 0.95 + (i - 1) * 0.02);
+        const dim = 0.62 * focusIn * (1 - focus) * (1 - restore);
+        c.viewport.style.opacity = String(1 - dim);
+        const done = c.ok ? T.P('8b', 0.33, 0.37) : T.P('8b', start + 0.14, start + 0.17);
         io(c.ev, done, 0, { dy: 8, blur: 0 });
         io(c.lab, T.P('8a', 0.08 + i * 0.03, 0.25 + i * 0.03), 0, { dy: 6, blur: 0 });
         svgVis(c.fr, done); if (!c.ok) c.fr.style.strokeDashoffset = '0';
       });
-      tl.set(T.P('8a', 0.05, 0.2) * (1 - T.P('8c', 0, 0.25)), S);
-      stepL.textContent = `step ${String(Math.round(S)).padStart(3, ' ')}`;
-      fade(stepL, T.P('8a', 0.05, 0.2) * (1 - T.P('8c', 0, 0.25)));
+      // Once the edit moves to individual excerpts, a shared clock would mislabel them.
+      const clockVisible = T.P('8a', 0.05, 0.2) * (1 - T.P('8b', 0.35, 0.40));
+      tl.set(clockVisible, successStep, {
+        key: T.P('8a', 0.44, 0.49),
+        door: T.P('8a', 0.86, 0.91),
+        goal: T.P('8b', 0.33, 0.35),
+      });
+      stepL.textContent = `step ${Math.round(successStep)}`;
+      fade(stepL, clockVisible);
       // 8c: 6×6 success, divider, rule
       const in6 = T.P('8c', 0.25, 0.5);
       io(B6.el, in6, out, { dy: 12, blur: 4, s0: 1 });
