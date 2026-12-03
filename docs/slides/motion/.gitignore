@@ -1,0 +1,4 @@
+# MotionHarness state, previews and rendered files (regenerate with the commands in README.md)
+.mh/
+.tmp/
+exports/

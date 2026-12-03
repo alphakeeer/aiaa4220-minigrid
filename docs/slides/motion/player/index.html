@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Does memory help? · AIAA 4220 Project 3</title>
+    <link rel="stylesheet" href="player.css" />
+  </head>
+  <body>
+    <div id="viewport"><div id="stage"></div></div>
+    <div id="black"></div>
+    <div id="toast"></div>
+    <div id="loading">字体加载中…</div>
+    <div id="help">
+      <h3>放映按键</h3>
+      <table>
+        <tr><td>→ / 空格 / PageDown / 翻页笔</td><td>播放下一拍</td></tr>
+        <tr><td>← / PageUp</td><td>回到上一拍（直接跳到停帧，不倒放）</td></tr>
+        <tr><td><b>P</b></td><td>打开演讲者视图（新窗口）</td></tr>
+        <tr><td>F</td><td>全屏</td></tr>
+        <tr><td>B 或 .</td><td>黑屏</td></tr>
+        <tr><td>数字 + 回车</td><td>跳到第 n 个场景（右下角编号）</td></tr>
+        <tr><td>Home / End</td><td>开头 / 结论帧（Q&amp;A 停留处）</td></tr>
+        <tr><td>?</td><td>本帮助</td></tr>
+      </table>
+      <p>演讲者视图另有：T 计时开始/暂停 · R 重置 · Q 打开 Q&amp;A 预案 · + / − 讲稿字号。<br>电脑偏慢时在网址后加 <b>?lite</b> 关闭模糊效果。</p>
+    </div>
+    <script type="module" src="player.js"></script>
+  </body>
+</html>

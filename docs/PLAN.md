@@ -205,10 +205,9 @@ step for a stronger explanation. P2 and P3 remain optional.
 - Every member must speak and be ready for technical questions about the whole
   project. Videos should be short and prerecorded; live demos are optional and
   do not extend the time limit (PDF page 13).
-- Obtain the presentation/report templates and the separately referenced
-  `AIAA4220_Presentation_Grading_Rubric.docx` and
-  `AIAA4220_Written_Report_Grading_Rubric.docx` from the course materials. These
-  files were not present in the inspected `docs/`, `docs/report/` or `docs/slides/` folders.
-  Their detailed scoring criteria have not been checked here.
+- The [presentation grading rubric](AIAA4220_Project3_Presentation_Grading_Rubric.docx.pdf)
+  and [written report grading rubric](AIAA4220_Written_Report_Grading_Rubric.docx.pdf)
+  are available in this repository. Obtain the presentation and report templates
+  from the course materials.
 - The final lecture schedule and electronic submission deadlines are published
   on Canvas. The local handbook does not provide a concrete date to assume.
