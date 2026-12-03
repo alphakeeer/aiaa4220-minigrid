@@ -67,9 +67,12 @@ export function heads(parent, kicker, entries, { x = 120, y = 150, w = 1560 } = 
     if (k) io(k, T.P(entries[0][0], 0.05, 0.5), exit, { dy: 8, blur: 0 });
     list.forEach(([id, el, o], i) => {
       const nx = list[i + 1];
-      const a = o.a ?? 0.04, b = o.b ?? 0.5;
+      // Bound headline changes in seconds, including the 14-second replay beat.
+      const dur = T.beat.id === id ? T.beat.dur : 1;
+      const a = o.a ?? Math.min(0.12, 0.20 / dur);
+      const b = o.b ?? Math.min(0.48, 0.85 / dur);
       const pin = T.L(id, a, b);
-      const out = Math.max(nx ? T.P(nx[0], 0, 0.25) : 0, exit);
+      const out = Math.max(nx ? T.P(nx[0], 0, Math.min(0.16, 0.24 / T.beat.dur)) : 0, exit);
       if (out > 0 && pin >= 1) io(el, 1, out);
       else { cascade(el, pin); if (out > 0) el.style.opacity = String(pin * (1 - out)); }
       hls(el, T.P(id, Math.min(0.95, b + 0.05), Math.min(1, b + 0.45)));

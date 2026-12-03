@@ -100,6 +100,21 @@ export function keyGlyph(g, c, { stroke = COL.ink, fill = COL.brass, w = 0.055 }
   return k;
 }
 
+// Keep the map frame fixed as it tightens around the door (opening and case replays).
+export function doorwayCamera(parent, world) {
+  const { x, y, W, cell, map, g } = world;
+  const viewport = S('svg', { x, y, width: W, height: W, style: 'overflow:hidden' });
+  parent.insertBefore(viewport, g);
+  viewport.append(g);
+  g.removeAttribute('transform');
+  const crop = 3.5 * cell;
+  const corner = map.door.map(v => clamp((v + 0.5) * cell - crop / 2, 0, W - crop));
+  return { viewport, set(progress) {
+    const span = lerp(W, crop, progress);
+    viewport.setAttribute('viewBox', [corner[0] * progress, corner[1] * progress, span, span].join(' '));
+  } };
+}
+
 export function makeWorld(parent, mapKey, { x = 0, y = 0, cell = 80, trails = [] } = {}) {
   const map = DATA.maps[mapKey];
   const n = map.size, W = n * cell;

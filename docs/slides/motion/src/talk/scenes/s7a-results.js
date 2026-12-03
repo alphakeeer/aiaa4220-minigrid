@@ -1,7 +1,6 @@
 // Scene 7a · main results (Member 2)
-import { put, io, fade, draw, count, clamp, lerp, ease, COL, DATA, svgIn, svgVis, s, heads, note, depth, dim, rig, css, fig, fmt2 } from './kit.js';
-import { makeBoard, ROWY, BW, blockX, successes, COLX, GAP } from '../dots.js';
-import { rowLabels, seedHeads, counts } from './s4-repro.js';
+import { put, io, fade, draw, clamp, lerp, ease, COL, DATA, svgIn, svgVis, s, heads, depth, dim, blockXY, fmt2 } from './kit.js';
+import { makeBoard, PITCH, BW, successes } from '../dots.js';
 
 // learning-curve frame
 const X0 = 300, X1 = 1480, Y0 = 840, Y1 = 330;
@@ -13,8 +12,6 @@ function bandPath(curve) {
   const up = curve.map(([x, m, sd]) => [x, Math.min(100, m + sd)]), lo = curve.map(([x, m, sd]) => [x, Math.max(0, m - sd)]).reverse();
   return linePath(up) + ' ' + lo.map(([x, y]) => `L${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(' ') + 'Z';
 }
-const groupMid = (m) => blockX(m, 0) + (3 * BW + 2 * GAP) / 2;
-
 export default {
   id: 'results', chapter: 'a2', speaker: 'M2', budget: 56,
   src: '<b>Fig. 7</b> docs/results/raw/memory_primary/*/evaluation.csv · dev curves: 100 dev maps per point, mean ± sample SD over 3 seeds (thin lines: single seeds) · final test: 100 fixed maps per size, greedy',
@@ -27,7 +24,7 @@ export default {
   ],
   redline: '不要说“显著提升”，也不要说“迁移提升了 6 个点”。',
   mount(ctx) {
-    const { front, over } = ctx;
+    const { front } = ctx;
     const hd = heads(front, '07 · Results', [
       ['7a1', 'On 6×6, the LSTM ends <em>higher and steadier</em>.'],
       ['7a2', ''],
@@ -64,30 +61,44 @@ export default {
     const dropT = M.map((m, i) => put(CL, 'div', { x: X(SUM[m].first80) + (i ? 12 : -12), y: Y0 - 34, anchor: i ? 'bl' : 'br', html: `<span class="num" style="font-size:30px;color:${colr(m)}">${SUM[m].first80 / 1000}k</span>` }));
     const dropN = put(CL, 'div.small', { x: X1 - 10, y: Y(80) + 40, anchor: 'tr', style: 'text-align:right', html: 'mean curve first reaches 80%<br>(per-seed values in backup B4)' });
 
-    // ---- 7a-3 / 7a-4: the dot board (same coordinates as scene 4)
-    const BL = document.createElement('div'); BL.className = 'layer'; front.append(BL);
-    const BC = document.createElement('div'); BC.className = 'layer'; BC.style.transformOrigin = '0 0'; BL.append(BC);   // camera
-    const bsvg = svgIn(BC);
-    const rows = rowLabels(BC, bsvg);
-    const tags = M.map((m) => put(BC, 'div', { x: COLX[m], y: 248, html: `<span class="tag ${m}">${m === 'ppo' ? 'PPO' : 'PPO-LSTM'}</span>&ensp;<span class="lbl s">final test</span>` }));
-    const sh = [...seedHeads(BC, 'ppo'), ...seedHeads(BC, 'lstm')];
-    const keys = [6, 8].flatMap((sz) => M.flatMap((m) => [0, 1, 2].map((sd) => [m, sz, sd])));
-    const board = makeBoard(bsvg, keys);
-    const cn = { ppo: counts(BC, 'ppo'), lstm: counts(BC, 'lstm') };
-    const deltas = [6, 8].flatMap((sz) => [0, 1, 2].map((sd) => {
-      const d = successes('lstm', sz, sd) - successes('ppo', sz, sd);
-      return { sz, sd, el: put(BC, 'div.num', { x: blockX('lstm', sd) + BW / 2 + 36, y: ROWY[sz] + BW + 22, anchor: 'tl', style: `font-size:20px;color:${COL.ink2}`, text: (d > 0 ? '+' : '−') + Math.abs(d) }) };
-    }));
-    const mean = (sz) => [['ppo', SUM.ppo[`s${sz}`]], ['lstm', SUM.lstm[`s${sz}`]]].map(([m, v]) => put(BC, 'div', { x: groupMid(m), y: ROWY[sz] + BW + 62, anchor: 'tc', html: `<span class="num" style="font-size:36px;color:${m === 'ppo' ? COL.ppoD : COL.lstmD}">${fmt2(v[0])}</span><span class="num" style="font-size:24px;color:${COL.ink3}"> ± ${fmt2(v[1])}</span>` }));
-    const m6 = mean(6);
-    const arr6 = put(BC, 'div', { x: (groupMid('ppo') + groupMid('lstm')) / 2, y: ROWY[6] + BW + 62, anchor: 'tc', html: `<span style="font:500 36px/1 var(--sans);color:${COL.ink3}">→</span>` });
-    const n3 = note(BC, bsvg, 1140, 690, 'mean ± sample SD over n = 3 seeds:<br>no significance claim', { w: 420 });
-    // 7a-4: 8×8 focus (over layer: stays sharp while the board is pushed in)
-    const ring = s('rect', { x: blockX('lstm', 2) - 12, y: ROWY[8] - 12, width: BW + 24, height: BW + 24, rx: 14, fill: 'none', stroke: COL.note, 'stroke-width': 2.6, pathLength: 1 });
-    bsvg.append(ring);
-    const osvg = svgIn(over);
-    const n8 = put(over, 'div', { x: 1500, y: 430, w: 320, html: `<div class="note">one seed: <b>9%</b><br>→ no stable transfer gain</div><div style="margin-top:34px" class="kick">8×8 zero-shot · mean ± SD</div><div style="margin-top:12px"><span class="num" style="font-size:34px;color:${COL.ppoD}">${fmt2(SUM.ppo.s8[0])}</span><span class="num" style="font-size:22px;color:${COL.ink3}"> ± ${fmt2(SUM.ppo.s8[1])}</span></div><div style="margin-top:6px"><span style="font:500 26px/1 var(--sans);color:${COL.ink3}">→ </span><span class="num" style="font-size:34px;color:${COL.lstmD}">${fmt2(SUM.lstm.s8[0])}</span><span class="num" style="font-size:22px;color:${COL.note}"> ± ${fmt2(SUM.lstm.s8[1])}</span></div>` });
-    void osvg;
+    // Each seed keeps its column as the test switches from 6×6 to unseen 8×8.
+    const paired = document.createElement('div');
+    paired.className = 'layer';
+    front.append(paired);
+    const columns = [0, 1, 2].map(seed => {
+      const left = 130 + 566 * seed;
+      const heading = put(paired, 'div.lbl', { x: left, y: 270, text: `Seed ${seed}` });
+      const panels = [6, 8].map(size => {
+        const panel = document.createElement('div');
+        panel.className = 'layer';
+        paired.append(panel);
+        const svg = svgIn(panel);
+        const board = makeBoard(svg, M.map(method => [method, size, seed]));
+        board.draw({ pos: (block, j) => blockXY(left + (block.m === 'ppo' ? 0 : 238), 398, j, PITCH) });
+        M.forEach((method, index) => {
+          const x = left + index * 238;
+          const label = put(panel, 'div.lbl.s', { x, y: 347, text: method === 'ppo' ? 'PPO' : 'PPO-LSTM' });
+          const value = put(panel, 'div.num', { x, y: 625, style: `font-size:48px;color:${method === 'ppo' ? COL.ppoD : COL.lstmD}`, text: successes(method, size, seed) + '%' });
+          fade(label, 1);
+          fade(value, 1);
+        });
+        const delta = successes('lstm', size, seed) - successes('ppo', size, seed);
+        const difference = put(panel, 'div.mono', { x: left + 448, y: 291, anchor: 'cr',
+          style: `font-size:23px;color:${delta < 0 ? COL.note : COL.ink2}`,
+          text: (delta < 0 ? '−' : '+') + Math.abs(delta) + ' pp' });
+        fade(difference, 1);
+        if (delta < 0) svg.append(s('rect', { x: left + 231, y: 391, width: BW + 14, height: BW + 14, rx: 6, fill: 'none', stroke: COL.note, 'stroke-width': 2 }));
+        return panel;
+      });
+      return { heading, panels };
+    });
+    const summary = [6, 8].map(size => {
+      const [p, ps] = SUM.ppo['s' + size], [l, ls] = SUM.lstm['s' + size];
+      return put(paired, 'div', { x: 130, y: 740, w: 1650, style: `border-top:2px solid ${COL.rule};padding-top:18px`,
+        html: `<div class="small">Mean success across three seeds · ${size}×${size} final test</div>
+          <div class="num" style="font-size:56px"><span style="color:${COL.ppoD}">${fmt2(p)}%</span> → <span style="color:${COL.lstmD}">${fmt2(l)}%</span></div>
+          <div class="small">Sample SD: ${fmt2(ps)} pp (PPO) · ${fmt2(ls)} pp (PPO-LSTM). Each dot is one of 100 test episodes per seed. Filled dots reached the goal.</div>` });
+    });
 
     // ---- 7a-5: costs as dumbbells, each row on its own labelled scale
     const DL = document.createElement('div'); DL.className = 'layer'; front.append(DL);
@@ -139,38 +150,18 @@ export default {
       dropT.forEach((e, i) => io(e, T.P('7a2', 0.5 + i * 0.15, 0.8 + i * 0.15), 0, { dy: 8, blur: 0 }));
       io(dropN, T.P('7a2', 0.7, 1), 0, { dy: 6, blur: 0 });
       dim([legend], T.P('7a2', 0, 0.3));
-      // 7a-3: the board — PPO blocks are already known; LSTM blocks fly in
-      const bIn = T.P('7a3', 0.05, 0.3), bOut = T.P('7a5', 0, 0.3);
-      depth(BL, bIn, bOut, { k: 0.02 });
-      // 7a-4 camera: push in on LSTM seed 2, 8×8
-      const cam = rig(T, [['7a4', 0.35, 0.85, [2885, 1179], 1.35], ['7a5', 0, 0.35, [960, 540], 1]]);
-      BC.style.transform = css(cam);
-      [6, 8].forEach((sz) => { svgVis(rows[sz].w.g, sz === 6 ? T.P('7a3', 0.05, 0.25) : T.P('7a4', 0.05, 0.25)); io(rows[sz].t, sz === 6 ? T.P('7a3', 0.05, 0.3) : T.P('7a4', 0.05, 0.3)); });
-      tags.forEach((e, i) => io(e, T.P('7a3', 0.05 + i * 0.15, 0.3 + i * 0.15), 0, { dy: 6, blur: 0 }));
-      sh.forEach((e, i) => io(e, T.P('7a3', 0.08 + (i >= 3 ? 0.15 : 0), 0.3 + (i >= 3 ? 0.15 : 0)), 0, { dy: 6, blur: 0 }));
-      board.draw({
-        p: (b) => b.size === 6
-          ? (b.m === 'ppo' ? T.L('7a3', 0.05, 0.25) : T.L('7a3', 0.2 + b.seed * 0.06, 0.6 + b.seed * 0.06))
-          : T.L('7a4', 0.08 + b.seed * 0.04 + (b.m === 'lstm' ? 0.1 : 0), 0.4 + b.seed * 0.04 + (b.m === 'lstm' ? 0.1 : 0)),
-        src: (b) => (b.size === 6 && b.m === 'ppo' ? null : rows[b.size].src),
-        alpha: (b) => (b.size === 6 ? 1 - 0.96 * T.P('7a4', 0.1, 0.4) : b.m === 'lstm' && b.seed === 2 ? 1 : 1 - 0.65 * T.P('7a4', 0.4, 0.7)),
+      const boardIn = T.P('7a3', 0.14, 0.25);
+      fade(paired, boardIn * (1 - T.P('7a5', 0, 0.2)));
+      columns.forEach(({ heading, panels }, seed) => {
+        const offset = 0.14 * seed;
+        const show = T.P('7a3', 0.18 + offset, 0.34 + offset);
+        const swap = T.P('7a4', 0.12 + offset, 0.30 + offset, ease.inOut);
+        fade(heading, show);
+        fade(panels[0], show * (1 - swap));
+        fade(panels[1], swap);
       });
-      M.forEach((m) => cn[m].forEach((c) => {
-        const p = c.sz === 6 ? (m === 'ppo' ? T.P('7a3', 0.1, 0.3) : T.P('7a3', 0.5 + c.sd * 0.06, 0.8 + c.sd * 0.04)) : T.P('7a4', 0.3 + (m === 'lstm' ? 0.1 : 0) + c.sd * 0.04, 0.6 + (m === 'lstm' ? 0.1 : 0));
-        io(c.el, clamp(p * 3), 0, { dy: 6, blur: 0 });
-        if (m === 'ppo') c.el.textContent = String(c.v); else count(c.el, p, 0, c.v);
-        if (c.sz === 6) dim([c.el], T.P('7a4', 0.1, 0.4), { o: 0.04, blur: 0 }); else if (!(m === 'lstm' && c.sd === 2)) dim([c.el], T.P('7a4', 0.4, 0.7), { o: 0.35, blur: 0 });
-      }));
-      deltas.forEach((d) => {
-        io(d.el, d.sz === 6 ? T.P('7a3', 0.72 + d.sd * 0.05, 0.9 + d.sd * 0.03) : T.P('7a4', 0.6, 0.8), 0, { dy: 6, blur: 0 });
-        if (d.sz === 6) dim([d.el], T.P('7a4', 0.1, 0.4), { o: 0.04, blur: 0 }); else if (d.sd !== 2) dim([d.el], T.P('7a4', 0.4, 0.7), { o: 0.35, blur: 0 });
-      });
-      m6.forEach((e, i) => { io(e, T.P('7a3', 0.75 + i * 0.08, 0.95)); dim([e], T.P('7a4', 0.1, 0.4), { o: 0.04, blur: 0 }); });
-      io(arr6, T.P('7a3', 0.8, 0.95), 0, { dy: 0, dx: -8, blur: 0 }); dim([arr6], T.P('7a4', 0.1, 0.4), { o: 0.04, blur: 0 });
-      n3(T.P('7a3', 0.85, 1), T.P('7a4', 0, 0.3));
-      [...tags, ...sh].forEach((e) => dim([e], T.P('7a4', 0.1, 0.4), { o: 0.04, blur: 0 }));
-      svgVis(ring, T.P('7a4', 0.62, 0.7) * (1 - T.P('7a5', 0, 0.3))); draw(ring, T.P('7a4', 0.62, 0.9, ease.inOut));
-      io(n8, T.P('7a4', 0.72, 1), T.P('7a5', 0, 0.3));
+      fade(summary[0], T.P('7a3', 0.68, 0.9) * (1 - T.P('7a4', 0, 0.16)));
+      fade(summary[1], T.P('7a4', 0.65, 0.9));
       // 7a-5: dumbbells
       depth(DL, T.P('7a5', 0.15, 0.4), exit, { k: 0.02 });
       io(key, T.P('7a5', 0.2, 0.4), 0, { dy: 6, blur: 0 });

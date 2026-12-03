@@ -11,10 +11,10 @@ const noise = (freq, oct, alpha, size = 260) => `url("data:image/svg+xml;utf8,${
 
 export const COL = {
   paper: '#F6F3EC', paper2: '#EEE9DF', card: '#FCFAF6',
-  ink: '#1B2027', ink2: '#3C444E', ink3: '#6B737C', ink4: '#9AA0A7', rule: '#DAD3C6', rule2: '#E7E1D6',
+  ink: '#1B2027', ink2: '#3C444E', ink3: '#545D68', ink4: '#717983', rule: '#DAD3C6', rule2: '#E7E1D6',
   ppo: '#2C5F9E', ppoS: '#DCE6F2', ppoD: '#1F4878',
   lstm: '#D2731C', lstmS: '#F7E1CB', lstmD: '#A85712',
-  fail: '#B9B2A6', note: '#B3362B', noteS: '#F2D8D3',
+  fail: '#948D82', note: '#B3362B', noteS: '#F2D8D3',
   goal: '#4F9163', brass: '#E9CF7A', wall: '#3A4049', hi: '#F5E28A',
 };
 
@@ -40,7 +40,7 @@ export const CSS = FONT_FACES + `
 .talk *{box-sizing:border-box}
 .talk .layer{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;pointer-events:none}
 .talk .paperbg{background:
-  radial-gradient(ellipse 60% 55% at var(--lx,50%) var(--ly,45%),rgba(255,253,248,.7),rgba(255,253,248,0) 70%),
+  radial-gradient(ellipse 60% 55% at 50% 45%,rgba(255,253,248,.7),rgba(255,253,248,0) 70%),
   radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 55%,rgba(60,45,20,.10) 100%),var(--paper)}
 .talk .fibers{background-image:${noise(0.012, 3, 0.12, 600)};opacity:.35;mix-blend-mode:multiply}
 .talk .grain{background-image:${noise(0.85, 2, 0.45)};opacity:.05;mix-blend-mode:multiply}
@@ -54,7 +54,7 @@ export const CSS = FONT_FACES + `
 .talk .h{font:600 52px/1.14 var(--serif);letter-spacing:-.012em;color:var(--ink);font-variation-settings:"opsz" 48}
 .talk .h.xl{font-size:78px;line-height:1.08;letter-spacing:-.02em;font-variation-settings:"opsz" 60}
 .talk .h em,.talk .h mark,.talk .hl{font-style:normal;color:inherit;background-repeat:no-repeat;background-position:0 88%;
-  background-size:var(--hl,0%) 30%;-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 .04em}
+  background-size:var(--hl,0%) 19%;-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 .04em}
 .talk .h em{background-image:linear-gradient(var(--lstm-s),var(--lstm-s))}
 .talk .h mark{background-image:linear-gradient(var(--hi),var(--hi))}
 .talk .h .pp{background-image:linear-gradient(var(--ppo-s),var(--ppo-s))}
@@ -83,8 +83,8 @@ export const CSS = FONT_FACES + `
 .talk .chip.lstm{background:var(--lstm-s);border-color:#EBC199;color:var(--lstm-d)}
 .talk .chip.ink{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 .talk .chip.red{background:var(--note-s);border-color:#E2B1A9;color:var(--note)}
-.talk .tag{display:inline-block;font:500 15px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;padding:6px 9px 5px;border-radius:5px;background:var(--ink);color:var(--paper)}
-.talk .tag.lstm{background:var(--lstm)}.talk .tag.ppo{background:var(--ppo)}.talk .tag.ghost{background:transparent;color:var(--ink3);border:1px solid var(--rule)}
+.talk .tag{display:inline-block;font:500 17px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:6px 9px 5px;border-radius:5px;background:var(--ink);color:var(--paper)}
+.talk .tag.lstm{background:var(--lstm-d)}.talk .tag.ppo{background:var(--ppo)}.talk .tag.ghost{background:transparent;color:var(--ink3);border:1px solid var(--rule)}
 
 /* HUD */
 .talk .hud-rail{position:absolute;left:120px;top:40px;display:flex;align-items:center;gap:6px;white-space:nowrap}
@@ -94,7 +94,7 @@ export const CSS = FONT_FACES + `
 .talk .hud-spk{position:absolute;right:120px;top:36px;display:flex;align-items:center;gap:12px;white-space:nowrap}
 .talk .hud-spk .nm{font:500 19px/1 var(--sans);color:var(--ink2)}
 .talk .hud-spk b{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--ink);color:var(--paper);font:600 17px/1 var(--sans)}
-.talk .hud-src{position:absolute;left:120px;bottom:30px;width:1300px;font:400 15px/1.4 var(--mono);letter-spacing:.01em;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.talk .hud-src{position:absolute;left:120px;bottom:30px;width:1300px;font:400 17px/1.35 var(--mono);letter-spacing:.01em;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .talk .hud-src b{font-weight:500;color:var(--ink2)}
 .talk .hud-src.full{white-space:normal;width:1500px}
 .talk .hud-pg{position:absolute;right:120px;bottom:30px;font:500 15px/1 var(--mono);letter-spacing:.14em;color:var(--ink4)}

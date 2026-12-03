@@ -1,8 +1,8 @@
 // Talk engine: builds the layer stack, mounts every scene once, and renders
-// any time t as a pure function of t (plus an ambient clock for idle drift).
+// any time t as a pure function of t.
 //
 // z-order: paper · fibers · scene backs · scene fronts · HUD · scene "over" layers · grain
-import { h, I, css, compose, driftM, zoomAt, ease } from './core.js';
+import { h, I, css, ease } from './core.js';
 import { CSS, FONT_LIST } from './styles.js';
 import { TL, frame } from './timeline.js';
 import { SCENES } from './scenes/index.js';
@@ -19,7 +19,7 @@ export function createTalk(root, { lite = false } = {}) {
   E.setAttribute('lang', 'en');
   root.append(style, E);
   const layer = (cls, z) => { const d = h('div.layer' + (cls ? '.' + cls : '')); d.style.zIndex = z; E.append(d); return d; };
-  const paperL = layer('paperbg', 0);
+  layer('paperbg', 0);
   layer('fibers', 1);
   const backs = layer('', 10);
   const fronts = layer('', 40);
@@ -35,17 +35,12 @@ export function createTalk(root, { lite = false } = {}) {
     const win = TL.scenes[i];
     const ctx = { back, front, over, view, tl: TL, win, lite, next: win.nextFirst, prevLast: i > 0 ? TL.beats[TL.scenes[i - 1].last].id : null };
     const update = sc.mount(ctx) || (() => {});
-    const first = TL.beats[win.first].id;
-    // scene-to-scene dolly: the camera keeps moving forward through the cut
-    // (the old scene grows past the lens while the new one approaches)
-    const pushIn = i > 0 && sc.push !== false;
-    const pushOut = sc.push !== false && win.nextFirst && SCENES[i + 1].push !== false;
-    return { sc, els: [back, front, over], view, update, win, shown: false, first, pushIn, pushOut };
+    return { sc, els: [back, front, over], view, update, win, shown: false };
   });
   const hud = createHud(hudL, SCENES, TL);
 
-  function render(t, amb = t) {
-    const T = frame(t, amb);
+  function render(t) {
+    const T = frame(t);
     for (const S of scenes) {
       // demo export: only one scene is drawn (it starts on blank paper)
       const on = (!ONLY || S.sc.id === ONLY) && t >= S.win.start - 1e-6 && t <= S.win.winEnd + 1e-6;
@@ -55,16 +50,10 @@ export function createTalk(root, { lite = false } = {}) {
       S.view.alpha = 1;
       S.update(T);
       // the outgoing scene fades while the next scene's first beat brings the new one in
-      if (S.win.nextFirst && T.started(S.win.nextFirst) && S.sc.keepUnder !== true) S.view.alpha *= 1 - T.P(S.win.nextFirst, 0, 0.4, ease.inOut);
-      if (S.pushOut && T.started(S.win.nextFirst)) S.view.m = compose(zoomAt([960, 540], 1 + 0.06 * T.P(S.win.nextFirst, 0, 0.5, ease.in)), S.view.m);
-      else if (S.pushIn && !T.done(S.first)) S.view.m = compose(zoomAt([960, 540], 0.96 + 0.04 * T.P(S.first, 0, 0.6, ease.out)), S.view.m);
-      if (S.sc.drift !== false) S.view.m = compose(driftM(T.amb), S.view.m);
+      if (S.win.nextFirst && T.started(S.win.nextFirst) && S.sc.keepUnder !== true) S.view.alpha *= 1 - T.P(S.win.nextFirst, 0, 0.22, ease.inOut);
       const tr = css(S.view.m), op = String(Math.max(0, Math.min(1, S.view.alpha)));
       S.els.forEach((c) => { c.style.transform = tr; c.style.opacity = op; });
     }
-    const TAU = Math.PI * 2;
-    paperL.style.setProperty('--lx', (50 + 9 * Math.sin((T.amb * TAU) / 37)).toFixed(2) + '%');
-    paperL.style.setProperty('--ly', (45 + 7 * Math.sin((T.amb * TAU) / 31 + 2)).toFixed(2) + '%');
     hud.update(T);
   }
 

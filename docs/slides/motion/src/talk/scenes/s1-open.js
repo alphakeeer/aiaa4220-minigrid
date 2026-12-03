@@ -3,6 +3,7 @@
 // door at step 6, then toggles the door until the 640-step timeout. The figure
 // steps back and the title takes the left half.
 import { put, io, rise, fade, vis, hls, cascade, draw, clamp, lerp, ease, smooth, COL, DATA, makeWorld, simulate, at, svgIn, svgVis, fig, s, int } from './kit.js';
+import { doorwayCamera } from '../world.js';
 import { TEAM } from '../team.js';
 
 export const CELL = 80;
@@ -59,18 +60,11 @@ export function episodeTimeline(svg, y, { x0 = TLX, w = TLW, end = 640, color = 
   };
 }
 
-// fast-forward clock: steps 0–6 at walking pace, then accelerating to the end
-export function replayStep(T, id, { walk = [0.08, 0.46], ff = [0.52, 0.93], to = 6, end = 640 } = {}) {
-  const w = T.L(id, walk[0], walk[1]);
-  const f = T.P(id, ff[0], ff[1], (p) => p * p * (3 - 2 * p) * 0.35 + p ** 3 * 0.65);
-  return w < 1 ? w * to : to + f * (end - to);
-}
-
 export default {
-  id: 'open', chapter: 'a1', speaker: 'M1', budget: 20, hud: false, push: false,
+  id: 'open', chapter: 'a1', speaker: 'M1', budget: 20, hud: false,
   src: '<b>Fig. 1</b> artifacts/videos/traces/baseline_8x8_fail.json — first 8×8 final-test failure of baseline seed 1 · episode seed 2000000 · deterministic (greedy) actions · checkpoint sha256 87f5ee93…',
   beats: [
-    { id: '1a', dur: 7.5, note: '（暗场后先停 2 秒让观众看画面）大家看屏幕上的智能体：第 3 步拿钥匙，第 6 步开门，之后再没前进一格，在门前反复开关门，一直到 640 步超时。' },
+    { id: '1a', dur: 7.5, pdf: true, note: '（暗场后先停 2 秒让观众看画面）大家看屏幕上的智能体：第 3 步拿钥匙，第 6 步开门，之后再没前进一格，在门前反复开关门，一直到 640 步超时。' },
     { id: '1b', dur: 3.2, pdf: true, note: '大家好，我们是 [成员 1]、[成员 2] 和 [成员 3]，汇报 MiniGrid 赛道。我们的研究问题是：对局部可观测的智能体，加入循环记忆能否提高任务完成率？' },
   ],
   redline: '不要说“它忘了门在哪”——只描述行为：开门后在门前反复开关门。',
@@ -83,6 +77,7 @@ export default {
     front.append(F);
     const svg = svgIn(F);
     const world = makeWorld(svg, 'm8', { x: MAP_X, y: MAP_Y, cell: CELL, trails: [{ color: COL.ppo, width: 0.08 }] });
+    const camera = doorwayCamera(svg, world);
     const cap = fig(F, 960, MAP_Y + 8 * CELL + 26, 1, 'PPO baseline (seed 1) on the first unseen 8×8 test map · greedy actions', { anchor: 'tc' });
     const tsvg = svgIn(front);
     const tl = episodeTimeline(tsvg, 925, {});
@@ -105,11 +100,21 @@ export default {
     return (T) => {
       // 1a ---------------------------------------------------------------
       const appear = T.P('1a', 0, 0.1);
-      const st = replayStep(T, '1a');
+      const unlock = sim.trace.door;
+      const last = sim.n - 1;
+      const st = unlock * T.L('1a', 0.08, 0.40)
+        + 2 * T.L('1a', 0.56, 0.68)
+        + (last - unlock - 2) * T.P('1a', 0.68, 0.89, ease.in);
+      const closeUp = T.P('1a', 0.46, 0.59, ease.inOut) * (1 - T.P('1b', 0, 0.5, ease.inOut));
+      camera.set(closeUp);
+      // The doorway lands at the centre of this crop; keep its margin label level.
+      const labelShift = (sim.map.size / 2 - sim.map.door[1] - 0.5) * CELL * closeUp;
+      toggleL.style.top = (MAP_Y + 2.5 * CELL + labelShift) + 'px';
+      lead.setAttribute('transform', `translate(0,${labelShift})`);
       const ff = st > 6.01;
       const A = at(sim, st);
       // decimated door flicker while fast-forwarding (≤ 2.5 changes per second)
-      if (ff && st < 639.5) A.door = Math.floor(T.t * 2.5) % 2 ? 'open' : 'closed';
+      if (st > unlock + 2 && st < last - 0.5) A.door = Math.floor(T.t * 2.5) % 2 ? 'open' : 'closed';
       world.set(A);
       world.trail(0, sim, st);
       // 1b: the figure steps back to the right half
@@ -124,7 +129,7 @@ export default {
       fade(cap, appear * (1 - T.P('1b', 0, 0.3)));
       // timeline and labels
       const tlOut = T.P('1b', 0, 0.3);
-      tl.set(T.P('1a', 0.04, 0.16) * (1 - tlOut), st);
+      tl.set(T.P('1a', 0.04, 0.16) * (1 - tlOut), st, { door: T.P('1a', 0.40, 0.44) });
       stepL.textContent = `step ${String(Math.round(st)).padStart(3, ' ')} / 640`;
       fade(stepL, T.P('1a', 0.04, 0.16) * (1 - tlOut));
       const tg = sim.trace.actions.slice(6, Math.floor(st)).filter((a) => a === 5).length;
@@ -132,7 +137,7 @@ export default {
       const tgA = (ff ? clamp((st - 6) / 6) : 0) * (1 - T.P('1b', 0, 0.3));
       fade(toggleL, tgA);
       svgVis(lead, tgA * 0.7);
-      io(endL, T.P('1a', 0.93, 1), tlOut, { dy: 6, blur: 0 });
+      io(endL, T.P('1a', 0.89, 0.95), tlOut, { dy: 6, blur: 0 });
       // 1b title --------------------------------------------------------
       io(kick, T.P('1b', 0.3, 0.6), 0, { dy: 8, blur: 0 });
       cascade(title, T.L('1b', 0.32, 0.8));

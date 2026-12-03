@@ -1,5 +1,6 @@
 // Scene 8 · successes and failures (Member 3).
 import { put, io, fade, draw, clamp, lerp, ease, COL, DATA, simulate, at, svgIn, svgVis, s, heads, note, depth, worldBox, moveBox, dotField, blockXY, hash } from './kit.js';
+import { doorwayCamera } from '../world.js';
 import { episodeTimeline } from './s1-open.js';
 
 const CELL = 40, MW = 8 * CELL, MY = 300;
@@ -20,7 +21,7 @@ export default {
   src: '<b>Fig. 10</b> artifacts/videos/traces/*.json — first 8×8 final-test map (episode seed 2,000,000) · greedy actions · cases picked by the pre-registered rule (docs/EXPERIMENT_PROTOCOL.md § Trajectories) · <b>Fig. 11</b> all 300 8×8 test episodes per method, by stage',
   beats: [
     { id: '8a', dur: 6.0, note: '（四宫格同步回放，先停 3 秒）回到 8×8 首张测试图。四个智能体都在第 3 步拾取钥匙，第 6 步开门。' },
-    { id: '8b', dur: 14.0, note: '差异全在开门之后。只有正常 LSTM 种子 0 第 18 步到达终点；基线种子 1 停在门前反复开关门，LSTM 种子 2 停在门前原地左右转向，清空记忆的种子 0 站在门口左右转向，三者都没有穿过门，均超时。' },
+    { id: '8b', dur: 14.0, pdf: true, note: '差异全在开门之后。只有正常 LSTM 种子 0 第 18 步到达终点；基线种子 1 停在门前反复开关门，LSTM 种子 2 停在门前原地左右转向，清空记忆的种子 0 站在门口左右转向，三者都没有穿过门，均超时。' },
     { id: '8c', dur: 4.6, pdf: true, note: '加上 6×6 首张图上基线 12 步成功，覆盖赛道要求的两成功两失败。案例均按“首张测试图或首个失败”的预设规则选取，未做筛选。' },
     { id: '8d', dur: 3.6, pdf: true, note: '把 8×8 全部 300 局按阶段拆开看：加记忆后，走到开门的局从 222 增至 266；但开门后失败反从 77 增至 102，其中 74 局集中在种子 2。我们直接观察到原地反复开关门与左右交替转向，隐状态为何锁死尚待进一步探针检验。' },
   ],
@@ -46,16 +47,8 @@ export default {
       // frame: solid for the success, hollow dashed for failures (hollow = failure)
       const fr = s('rect', { x: MX[i] - 7, y: MY - 7, width: MW + 14, height: MW + 14, rx: 9, fill: 'none', stroke: ok ? COL.goal : COL.fail, 'stroke-width': 3, 'stroke-dasharray': ok ? '' : '10 8', style: 'visibility:hidden' });
       B.svg.append(fr);
-      // A fixed viewport lets the camera examine the doorway without moving the labels.
-      const viewport = s('svg', { x: MX[i], y: MY, width: MW, height: MW, style: 'overflow:hidden' });
-      B.svg.insertBefore(viewport, fr);
-      viewport.append(B.world.g);
-      B.world.g.removeAttribute('transform');
-      const [doorX, doorY] = sim.map.door;
-      const crop = 3.5 * CELL;
-      const cropX = clamp((doorX + 0.5) * CELL - crop / 2, 0, MW - crop);
-      const cropY = clamp((doorY + 0.5) * CELL - crop / 2, 0, MW - crop);
-      return { ...c, B, sim, lab, ev, fr, ok, viewport, crop, cropX, cropY };
+      const camera = doorwayCamera(B.svg, B.world);
+      return { ...c, B, sim, lab, ev, fr, ok, camera };
     });
     const tsvg = svgIn(front);
     const tl = episodeTimeline(tsvg, 860, { x0: 330, w: 1260 });
@@ -135,8 +128,7 @@ export default {
         const finalStep = c.sim.n - 1;
         const st = c.ok ? successStep : excerpt < 1 ? shared + 4 * excerpt : finalStep;
         const zoom = c.ok ? 0 : focus;
-        const span = lerp(MW, c.crop, zoom);
-        c.viewport.setAttribute('viewBox', [zoom * c.cropX, zoom * c.cropY, span, span].join(' '));
+        c.camera.set(zoom);
         c.B.world.set(at(c.sim, st));
         c.B.world.trail(0, c.sim, st);
         if (!c.ok) {
@@ -146,7 +138,7 @@ export default {
         c.B.el._base = boxT(shrink, [MX[i], MY, MW], [SMALL.xs[i], SMALL.y, SMALL.w]);
         io(c.B.el, appear, out, { dy: 12, blur: 4, s0: 1 });
         const dim = 0.62 * focusIn * (1 - focus) * (1 - restore);
-        c.viewport.style.opacity = String(1 - dim);
+        c.camera.viewport.style.opacity = String(1 - dim);
         const done = c.ok ? T.P('8b', 0.33, 0.37) : T.P('8b', start + 0.14, start + 0.17);
         io(c.ev, done, 0, { dy: 8, blur: 0 });
         io(c.lab, T.P('8a', 0.08 + i * 0.03, 0.25 + i * 0.03), 0, { dy: 6, blur: 0 });

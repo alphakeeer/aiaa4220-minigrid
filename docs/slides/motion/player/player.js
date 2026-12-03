@@ -1,13 +1,11 @@
 // Live player for the motion talk. It runs the same scene code as the video
 // export: each click plays project time from one beat's stop to the next.
-// Between clicks an ambient clock keeps idle motion alive (pulses, water,
-// slight particle drift) without changing any layout.
+// Still frames stay fixed while the presenter speaks.
 //   index.html              audience view
 //   index.html?presenter    presenter view (opened with P)
 //   index.html?embed        static preview used inside the presenter view
 //   add &lite / ?lite       no blur effects (slow machines)
 import { createEssay, TL } from '../src/talk/engine.js';
-import { HOLD } from '../src/talk/timeline.js';
 import { SCENES } from '../src/talk/scenes/index.js';
 import { QA } from '../src/talk/qa.js';
 import { CHAPTERS, member, memberLabel, GROUP } from '../src/talk/team.js';
@@ -57,31 +55,27 @@ fit();
 let cur = 0;          // stop (beat) index
 let t = STOPS[0].t;   // project time
 let anim = null;      // {from, to, start}
-const amb = () => performance.now() / 1000;
-function render(time) { t = time; if (essay) essay.render(time, amb()); }
+function render(time) { t = time; if (essay) essay.render(time); }
 
-// render loop: plays the current beat, otherwise keeps ambient motion alive (~30 fps)
-let lastIdle = 0;
+let frameRequest = 0;
 function loop(now) {
-  if (anim) {
-    const tt = Math.min(anim.to, anim.from + (now - anim.start) / 1000);
-    render(tt);
-    if (tt >= anim.to) anim = null;
-  } else if (MODE !== 'embed' && now - lastIdle > 33) {
-    lastIdle = now;
-    render(t);
-  }
-  requestAnimationFrame(loop);
+  frameRequest = 0;
+  if (!anim) return;
+  const tt = Math.min(anim.to, anim.from + (now - anim.start) / 1000);
+  render(tt);
+  if (tt >= anim.to) anim = null;
+  else frameRequest = requestAnimationFrame(loop);
 }
 
 function goStop(k, { play = false, silent = false } = {}) {
   k = Math.max(0, Math.min(LAST, k));
   if (anim) { anim = null; render(STOPS[cur].t); }
-  const playable = play && k === cur + 1 && MODE === 'main';
+  const playable = play && (k === cur + 1 || k === 0) && MODE === 'main';
   cur = k;
   if (playable) {
     anim = { from: BEATS[k].start, to: STOPS[k].t, start: performance.now() };
     render(anim.from);
+    if (!frameRequest) frameRequest = requestAnimationFrame(loop);
   } else render(STOPS[k].t);
   if (MODE === 'main') {
     const h = `#/${BEATS[k].id}`;
@@ -171,7 +165,7 @@ addEventListener('keydown', (e) => {
   switch (k) {
     case 'ArrowRight': case 'ArrowDown': case 'PageDown': case ' ': case 'Enter': case 'n': next(); break;
     case 'ArrowLeft': case 'ArrowUp': case 'PageUp': case 'Backspace': prev(); break;
-    case 'Home': goStop(0); break;
+    case 'Home': goStop(0, { play: true }); break;
     case 'End': goStop(lastStopOfScene(endIdx)); break;
     case 'f': case 'F': if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); else document.exitFullscreen?.(); break;
     case 'b': case 'B': case '.': if (MODE === 'presenter') { black = !black; post(window.opener, { type: 'essay:black', on: black }); } else setBlack(!black); break;
@@ -441,18 +435,21 @@ function buildPresenter() {
 
 /* ------------------------------------------------------------------ boot */
 cur = fromHash();
-render(STOPS[cur].t);
+const coldOpen = MODE === 'main' && !location.hash;
+render(coldOpen ? 0 : STOPS[cur].t);
 if (MODE === 'presenter') { buildPresenter(); $('loading').classList.add('off'); }
 else {
   if (MODE === 'embed') $('loading').classList.add('off');
   Promise.race([essay.ready || Promise.resolve(), new Promise((r) => setTimeout(r, 4000))])
-    .then(() => { render(STOPS[cur].t); $('loading').classList.add('off'); });
-  requestAnimationFrame(loop);
+    .then(() => {
+      if (coldOpen && !location.hash) goStop(0, { play: true });
+      $('loading').classList.add('off');
+    });
 }
 if (MODE === 'main') {
   let seen = false;
   try { seen = sessionStorage.getItem('mh.essay.hint') === '1'; sessionStorage.setItem('mh.essay.hint', '1'); } catch (e) { /* ignore */ }
-  if (!seen) setTimeout(() => toast(L('→ / 空格：下一拍 · P：演讲者视图 · Shift+L：English · F：全屏 · ?：帮助', '→ / Space: next beat · P: presenter view · Shift+L: 中文 · F: full screen · ?: help'), 3200), 900);
+  if (!seen) setTimeout(() => toast(L('→ / 空格：下一拍 · P：演讲者视图 · F：全屏 · ?：帮助', '→ / Space: next beat · P: presenter view · F: full screen · ?: help'), 3200), 900);
 }
 if (MODE !== 'embed') {
   let switched = false;
@@ -461,4 +458,3 @@ if (MODE !== 'embed') {
 }
 if (MODE === 'embed') addEventListener('hashchange', () => goStop(fromHash(), { silent: true }));
 window.player = { goStop, next, prev, renderAt: (x) => render(x), state: () => ({ cur, t, beat: BEATS[cur].id }) };
-void HOLD;
