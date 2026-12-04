@@ -1,6 +1,6 @@
 # AIAA 4220 Project 3 展示设计：动态短片版
 
-> MiniGrid DoorKey · CNN/PPO 与 PPO-LSTM 的受控比较 · 三人小组（Zebin Chen、Zilang Zeng、Zishen Lai）
+> MiniGrid DoorKey · CNN/PPO 与 PPO-LSTM 的受控比较 · 三人小组（Zilang Zeng、Zebin Chen、Zishen Lai）
 >
 > 本文是展示的设计依据，按“约束 → 诊断 → 目的 → 结构 → 逐镜头 → 视觉语法 → 交付”排列。假设展示用连续动态短片的形式（参照 `Social-Inequality-Final-Project-main/presentation/motion-essay` 的逐拍放映框架），但每个停帧都必须能单独作为一页幻灯片读懂。本文不涉及代码实现。
 >

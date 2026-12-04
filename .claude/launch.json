@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "talk-player",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["docs/slides/motion/tools/serve.py"],
+      "port": 8767
+    }
+  ]
+}

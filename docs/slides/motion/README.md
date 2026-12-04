@@ -8,7 +8,7 @@
 python3 tools/serve.py
 ```
 
-打开 `http://127.0.0.1:8767/player/`。首次打开会播放冷开场，Home 可重播。翻页笔 / → 播放下一拍，← 回到上一拍的停帧，停帧可一直保留到讲者翻页，`P` 打开演讲者视图（讲稿、计时、问答预案），`End` 跳到结论页，结论页之后继续按 → 是备用页 B1–B4。电脑偏慢时在网址后加 `?lite`。
+打开 `http://127.0.0.1:8767/player/`。首次打开停在开场第 0 步静帧，点击画面或按 → / 空格开始播放冷开场，Home 可重播。翻页笔 / → 播放下一拍，← 回到上一拍的停帧，停帧可一直保留到讲者翻页，`P` 打开演讲者视图（讲稿、计时、问答预案），`End` 跳到结论页，结论页之后继续按 → 是备用页 B1–B4。电脑偏慢时在网址后加 `?lite`。
 
 ## 导出
 
@@ -19,6 +19,7 @@ python3 tools/serve.py
 | 提交用 PDF（每个场景的结论停帧 + 标 ★ 的停帧） | `node tools/export-pdf.mjs exports/talk.pdf --final` |
 | PPTX（每页一张整页图，讲稿在备注里；先导出上一行的 PDF） | `node tools/export-pptx.mjs exports/talk.pptx` |
 | 逐拍 PDF | `node tools/export-pdf.mjs exports/talk-beats.pdf` |
+| 单文件离线 HTML（双击即可放映，含字体与演讲者视图） | `node tools/bundle-single.mjs exports/talk-standalone.html` |
 
 `exports/`、`.tmp/`、`.mh/` 都是生成物，已在 `.gitignore` 中。导出 PDF 和演示视频时脚本会临时改写 `mh.json` 的入口，结束后自动还原；两者不要同时运行。
 

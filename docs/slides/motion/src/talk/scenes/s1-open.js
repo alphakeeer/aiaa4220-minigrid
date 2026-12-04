@@ -65,7 +65,7 @@ export default {
   src: '<b>Fig. 1</b> artifacts/videos/traces/baseline_8x8_fail.json — first 8×8 final-test failure of baseline seed 1 · episode seed 2000000 · deterministic (greedy) actions · checkpoint sha256 87f5ee93…',
   beats: [
     { id: '1a', dur: 7.5, pdf: true, note: '（暗场后先停 2 秒让观众看画面）大家看屏幕上的智能体：第 3 步拿钥匙，第 6 步开门，之后再没前进一格，在门前反复开关门，一直到 640 步超时。' },
-    { id: '1b', dur: 3.2, pdf: true, note: '大家好，我们是 [成员 1]、[成员 2] 和 [成员 3]，汇报 MiniGrid 赛道。我们的研究问题是：对局部可观测的智能体，加入循环记忆能否提高任务完成率？' },
+    { id: '1b', dur: 3.2, pdf: true, note: '大家好，我们是 Zilang、Zebin 和 Zishen，汇报 MiniGrid 赛道。我们的研究问题是：对局部可观测的智能体，加入循环记忆能否提高任务完成率？' },
   ],
   redline: '不要说“它忘了门在哪”——只描述行为：开门后在门前反复开关门。',
   mount(ctx) {

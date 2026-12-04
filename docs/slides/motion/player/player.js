@@ -55,6 +55,8 @@ fit();
 let cur = 0;          // stop (beat) index
 let t = STOPS[0].t;   // project time
 let anim = null;      // {from, to, start}
+let awaitingStart = false;
+const START_IDLE_T = BEATS[0].start + BEATS[0].dur * 0.08; // map visible at step 0, before agent moves
 function render(time) { t = time; if (essay) essay.render(time); }
 
 let frameRequest = 0;
@@ -67,24 +69,37 @@ function loop(now) {
   else frameRequest = requestAnimationFrame(loop);
 }
 
-function goStop(k, { play = false, silent = false } = {}) {
+function goStop(k, { play = false, silent = false, fromTime = null } = {}) {
   k = Math.max(0, Math.min(LAST, k));
+  awaitingStart = false;
   if (anim) { anim = null; render(STOPS[cur].t); }
   const playable = play && (k === cur + 1 || k === 0) && MODE === 'main';
   cur = k;
   if (playable) {
-    anim = { from: BEATS[k].start, to: STOPS[k].t, start: performance.now() };
+    anim = { from: fromTime !== null ? fromTime : BEATS[k].start, to: STOPS[k].t, start: performance.now() };
     render(anim.from);
     if (!frameRequest) frameRequest = requestAnimationFrame(loop);
   } else render(STOPS[k].t);
   if (MODE === 'main') {
     const h = `#/${BEATS[k].id}`;
-    if (location.hash !== h) history.replaceState(null, '', h);
+    if (location.hash !== h) { try { history.replaceState(null, '', h); } catch (e) { location.hash = h; } }
   }
   if (!silent) broadcast();
   document.dispatchEvent(new CustomEvent('essay:change'));
 }
-const next = () => goStop(cur + 1, { play: true });
+const next = () => {
+  if (awaitingStart) {
+    if (MODE === 'presenter') {
+      awaitingStart = false;
+      post(window.opener, { type: 'essay:start' });
+      document.dispatchEvent(new CustomEvent('essay:change'));
+      return;
+    }
+    goStop(0, { play: true, fromTime: START_IDLE_T });
+    return;
+  }
+  goStop(cur + 1, { play: true });
+};
 const prev = () => goStop(cur - 1);
 const firstStopOfScene = (si) => TL.scenes[si].first;
 const lastStopOfScene = (si) => TL.scenes[si].last;
@@ -100,16 +115,22 @@ function fromHash() {
 let presenterWin = null;
 const post = (w, msg) => { try { if (w && !w.closed) w.postMessage(msg, '*'); } catch (e) { /* ignore */ } };
 function broadcast() {
-  const msg = { type: 'essay:state', k: cur };
+  const msg = { type: 'essay:state', k: cur, awaitingStart };
   if (MODE === 'main') post(presenterWin, msg);
   if (MODE === 'presenter') post(window.opener, msg);
 }
 addEventListener('message', (e) => {
   const d = e.data;
   if (!d || typeof d.type !== 'string' || !d.type.startsWith('essay:')) return;
-  if (d.type === 'essay:state') { if (d.k !== cur) goStop(d.k, { play: MODE === 'main' && d.k === cur + 1, silent: true }); }
+  if (d.type === 'essay:state') {
+    const wasWait = awaitingStart;
+    if (MODE === 'presenter' && typeof d.awaitingStart === 'boolean') awaitingStart = d.awaitingStart;
+    if (d.k !== cur) goStop(d.k, { play: MODE === 'main' && d.k === cur + 1, silent: true });
+    else if (wasWait !== awaitingStart) document.dispatchEvent(new CustomEvent('essay:change'));
+  }
+  else if (d.type === 'essay:start' && MODE === 'main') { goStop(0, { play: true, fromTime: awaitingStart ? START_IDLE_T : BEATS[0].start }); }
   else if (d.type === 'essay:goto') { if (d.k !== cur) goStop(d.k, { silent: true }); }
-  else if (d.type === 'essay:hello' && MODE === 'main') { presenterWin = e.source; post(presenterWin, { type: 'essay:ack' }); post(presenterWin, { type: 'essay:state', k: cur }); }
+  else if (d.type === 'essay:hello' && MODE === 'main') { presenterWin = e.source; post(presenterWin, { type: 'essay:ack' }); post(presenterWin, { type: 'essay:state', k: cur, awaitingStart }); }
   else if (d.type === 'essay:black' && MODE === 'main') setBlack(d.on);
   else if (d.type === 'essay:lang' && MODE !== 'embed') setLang(!!d.en, { tell: false });
 });
@@ -180,7 +201,7 @@ addEventListener('keydown', (e) => {
 let tx = null;
 addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; }, { passive: true });
 addEventListener('touchend', (e) => { if (tx === null) return; const dx = e.changedTouches[0].clientX - tx; tx = null; if (Math.abs(dx) > 60) (dx < 0 ? next : prev)(); });
-if (MODE === 'main') stage.addEventListener('click', () => next());
+if (MODE === 'main') $('viewport').addEventListener('click', () => next());
 
 /* ------------------------------------------------------------------ presenter view */
 let presenterKey = null;
@@ -348,8 +369,10 @@ function buildPresenter() {
     }
   });
   let renderedScene = -1, renderedEdit = false;
+  const nextBtn = pv.querySelector('[data-a="next"]');
   function update(forceNotes = false) {
     const b = BEATS[cur], sc = SCENES[b.scene];
+    if (nextBtn) nextBtn.textContent = awaitingStart ? L('开始播放 ▶', 'Start ▶') : L('下一拍 ▶', 'Next ▶');
     post(curF.contentWindow, { type: 'essay:goto', k: cur });
     const nk = Math.min(LAST, cur + 1);
     post(nextF.contentWindow, { type: 'essay:goto', k: nk });
@@ -436,20 +459,20 @@ function buildPresenter() {
 /* ------------------------------------------------------------------ boot */
 cur = fromHash();
 const coldOpen = MODE === 'main' && !location.hash;
-render(coldOpen ? 0 : STOPS[cur].t);
+awaitingStart = coldOpen;
+render(coldOpen ? START_IDLE_T : STOPS[cur].t);
 if (MODE === 'presenter') { buildPresenter(); $('loading').classList.add('off'); }
 else {
   if (MODE === 'embed') $('loading').classList.add('off');
   Promise.race([essay.ready || Promise.resolve(), new Promise((r) => setTimeout(r, 4000))])
     .then(() => {
-      if (coldOpen && !location.hash) goStop(0, { play: true });
       $('loading').classList.add('off');
     });
 }
 if (MODE === 'main') {
   let seen = false;
   try { seen = sessionStorage.getItem('mh.essay.hint') === '1'; sessionStorage.setItem('mh.essay.hint', '1'); } catch (e) { /* ignore */ }
-  if (!seen) setTimeout(() => toast(L('→ / 空格：下一拍 · P：演讲者视图 · F：全屏 · ?：帮助', '→ / Space: next beat · P: presenter view · F: full screen · ?: help'), 3200), 900);
+  if (coldOpen || !seen) setTimeout(() => toast(L('点击画面或按 → 开始播放 · P：演讲者视图 · F：全屏 · ?：帮助', 'Click or press → to start · P: presenter view · F: full screen · ?: help'), 3600), 500);
 }
 if (MODE !== 'embed') {
   let switched = false;

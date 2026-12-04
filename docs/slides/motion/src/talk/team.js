@@ -3,8 +3,8 @@
 export const GROUP = { no: 'AIAA 4220', en: 'AIAA 4220 Project 3', course: 'AIAA 4220 · Final Simulation Project 3 · MiniGrid track' };
 
 export const TEAM = [
-  { id: 'M1', no: 1, name: 'Zebin Chen', sid: '50013306', module: 'Question & baseline', part: 'task, hypothesis, baseline reproduction' },
-  { id: 'M2', no: 2, name: 'Zilang Zeng', sid: '50013461', module: 'Change & protocol', part: 'the controlled change, protocol, main results' },
+  { id: 'M1', no: 1, name: 'Zilang Zeng', sid: '50013461', module: 'Question & baseline', part: 'task, hypothesis, baseline reproduction' },
+  { id: 'M2', no: 2, name: 'Zebin Chen', sid: '50013306', module: 'Change & protocol', part: 'the controlled change, protocol, main results' },
   { id: 'M3', no: 3, name: 'Zishen Lai', sid: '50012572', module: 'Mechanism & cases', part: 'memory ablation, success and failure cases, conclusions' },
 ];
 export const member = (id) => TEAM.find((m) => m.id === id);

@@ -19,7 +19,7 @@ export default {
   mount(ctx) {
     const { front } = ctx;
     const hd = heads(front, '05 · One controlled change', [
-      ['5a', 'One change: an <em>LSTM inside each branch</em>.'],
+      ['5a', 'Add an <em>LSTM inside each branch</em>.'],
       ['5b', 'Its hidden state <em>h</em> carries across steps, and resets each episode.'],
       ['5c', 'Everything else is <mark>held fixed</mark>.'],
     ]);
