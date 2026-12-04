@@ -269,18 +269,17 @@ MiniGrid 赛道必查项：每种子 100 万步、3 个种子；每种子 6×6 �
 
 来源：`runs/memory_formal_20261110/comparison/memory_reset.csv · runs/followup_formal_20261110/analysis/aggregate.csv`
 
-### 场景 8 · 成功与失败（1:17，成员 3）
+### 场景 8 · 成功与失败（1:15，成员 3）
 
-本场景前 45 秒同时是提交用的演示视频（可单独导出为 MP4）。
+本场景的动画可单独导出为约 32 秒的 MP4。
 
 | 拍 | 画面 | 运动 | 屏上文字 | 口播 |
 |---|---|---|---|---|
 | 8a | 暗场，四宫格：8×8 第一张测试图的四条轨迹，同步回放 | 四个智能体同步走：第 3 步同时拿钥匙，第 6 步同时开门 | 四格标签：`PPO-LSTM s0` · `PPO s1` · `PPO-LSTM s2` · `PPO-LSTM s0, memory wiped` · 顶部 `Step 6: all four have opened the door` | “四个智能体都在第 3 步拿钥匙、第 6 步开门。” |
 | 8b | 第 6 步后分叉 | LSTM s0 继续走到终点（第 18 步，格子亮绿）；其余三格都没有穿过门（门前开关门、门前左右转、门口左右转），步数加速到 640，依次盖章 `TIMEOUT` | 每格右下角步数与结局 | “差别全部发生在开门之后。” |
-| 8c ★ | 四宫格缩小为一行，下面加一行：6×6 第一张图，PPO s0 用 12 步成功 | 第二条成功轨迹快放 | `2 successes · 2 failures · maps chosen by rule (first test map / first failure), not by outcome` | 满足“两条成功、两条失败”；说明挑选规则 |
-| 8d ★ | 8×8 全部 300 局按“开门前失败 / 开门后失败 / 成功”拆成三段横条，两种方法上下对照；旁边是门附近的停留热力 | 横条分段长出；“开门后失败”一段闪红，种子 2 的份额单独描边 | `Door opened: 222 → 266 of 300` · `Failed after the door: 77 → 102 (74 from seed 2)` · 小字 `what repeats is observed (door toggling, left–right turns); why is not yet known` | 把失败连到机制：记忆帮它更常走到开门这一步，但没有解决开门之后的行为 |
+| 8c ★ | 8×8 超时行为汇总 | Looping 与三个子类一起出现，接着出现 Repeated forward attempts while blocked，最后显示 Limits and Next Tests | `Failure Modes Analysis` · 循环超时 141 到 67，受阻前进 9 到 18 | 举反复开关门为例，说明反复交互的降幅最大，再提出固定权重及地图后的案例回放 |
 
-来源：`artifacts/videos/traces/manifest.json · runs/followup_evidence_20261110/manifest.json`
+来源：`artifacts/videos/traces/manifest.json`、`runs/followup_evidence_20261110/manifest.json` 和原 PPT 第 8 页及讲者备注。
 
 ### 场景 9 · 结论与提问（0:45，成员 3）
 
@@ -396,7 +395,7 @@ MiniGrid 赛道必查项：每种子 100 万步、3 个种子；每种子 6×6 �
 |---|---|---|
 | 现场放映（逐拍） | 上台；翻页笔逐拍播放；演讲者视图含讲稿、计时、问答预案 | 动态短片框架 |
 | 整片 MP4 | 电脑跑不动时的备用 | 同一份场景代码渲染 |
-| 演示视频 MP4（45 秒） | 单独提交的 30–60 秒视频 | 场景 8a–8c 单独导出 |
+| 演示视频 MP4（约 32 秒） | 单独提交的 30–60 秒视频 | 场景 8a–8c 单独导出 |
 | PDF | 提交用幻灯片 | 每个 ★ 停帧一页，来源行保留全文 |
 | PPTX | 提交用幻灯片（格式要求） | 每个 ★ 停帧导出为整页图片，讲稿放进备注；备用页可直接沿用现有 PPT 的可编辑页面 |
 | 备用页 | 问答时跳转 | 完整协议表、逐种子次要指标表、帧堆叠、容量对照、课程与后续实验、环境版本、Windows 批次、失败分类定义 |

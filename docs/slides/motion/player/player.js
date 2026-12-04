@@ -108,7 +108,8 @@ const lastStopOfScene = (si) => TL.scenes[si].last;
 function fromHash() {
   const m = location.hash.match(/^#\/([\w-]+)/);
   if (!m) return 0;
-  const b = TL.byId[m[1]];
+  const id = m[1] === '8d' ? '8c' : m[1];
+  const b = TL.byId[id];
   return b ? b.index : 0;
 }
 

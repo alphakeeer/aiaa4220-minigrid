@@ -1,5 +1,5 @@
-// Render the demo video (scene 8: four replays, the 6×6 success, the stage
-// breakdown) as its own MP4. mh.json's entry is switched to the demo entry and
+// Render scene 8 (four replays, failure modes, and next tests) as its own MP4.
+// mh.json's entry is switched to the demo entry and
 // restored afterwards. Run from the project directory:
 //   node tools/render-demo.mjs [exports/demo.mp4]
 import { execFileSync } from 'node:child_process';

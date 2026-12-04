@@ -44,18 +44,17 @@ export const NOTES_EN = {
   // Scene 7b · Zishen Lai (M3, ~41s)
   '7b1': 'Does the gain really come from memory? We run a state-reset ablation: same weights, maps, and greedy rule—only wiping LSTM state before every step.',
   '7b2': 'All three seeds drop sharply on both sizes: 6-by-6 falls from 99 to 71 percent, and 8-by-8 from 55 to 18 percent. Since wiping also shifts state distribution, we only claim the policy relies on history—not that it learned a map.',
-  '7b3': 'For extra capacity, a parameter-matched 431k feed-forward MLP on a common pool scores 83 percent on 6-by-6 and 16 percent on 8-by-8—well below LSTM. That weakens a parameter-only explanation, though architectures still differ.',
+  '7b3': 'To control for parameter count, we ran another ablation and used a parameter-matched MLP in place of the LSTM. It performed worse than PPO-LSTM on both grid sizes, so extra parameters are unlikely to be the main reason for the gain.',
 
   // Scene 8 · Zishen Lai (M3, ~75s)
-  '8a': '(4-way sync replay; pause 3s.) Back to the first 8-by-8 test map. All four agents match for six steps: key at step 3, door unlocked at step 6.',
-  '8b': 'Everything diverges after unlocking. Only normal LSTM seed 0 finishes at step 18. Baseline seed 1 toggles the door repeatedly, LSTM seed 2 turns left and right in place, and wiped seed 0 oscillates at the doorway—all three time out.',
-  '8c': 'With baseline seed 0’s 12-step success on the first 6-by-6 map, we cover two successes and two failures—chosen by fixed rule, not cherry-picked.',
-  '8d': 'Splitting all 300 8-by-8 episodes by stage: memory unlocks the door more often, from 222 to 266 episodes, yet post-door failures rise from 77 to 102, with 74 from seed 2. We observe door toggling and left-right turns; why the state locks up awaits probing.',
+  '8a': 'Here are four runs on the first 8-by-8 test map. All four pick up the key at step 3 and open the door at step 6.',
+  '8b': 'Once the door opens, only one goes through and reaches the goal at step 18. One keeps toggling the door, one turns left and right in place, and one turns back and forth in the doorway. All three time out.',
+  '8c': 'We group the failure modes by what the agent kept doing. The two main modes are looping and repeatedly trying to move forward while blocked. PPO-LSTM cut looping from 141 to 67 timeouts. The biggest drop was in repeated interactions, like toggling the door over and over. Repeated forward attempts while blocked went up from 9 to 18. We still need to test what causes these patterns. Next, we’d keep the policy weights and test maps fixed and replay individual failures to see why the agents get stuck.',
 
   // Scene 9 · Zishen Lai (M3, ~44s)
-  '9a': 'Three takeaways. First, 6-by-6 rises from about 91 to 99 percent across all three seeds, supporting our hypothesis. Second, state reset drops scores sharply, showing history use. Third, 8-by-8 transfer has huge variance and training takes 3 times longer.',
-  '9b': 'Following the post-door stall clue, a separate diagnostic on 5-seed curriculum plus one-hot models across 200 new 8-by-8 maps held weights fixed and switched greedy decoding to sampling—lifting success from 91 to 99 percent. Greedy decoding drives much of the loop. Different recipe and maps, so kept out of primary claims; details in backup.',
-  '9c': 'Next, we will run the same decoding test on primary weights. Our team split is on screen—thank you, and questions welcome.',
+  '9a': 'Three takeaways. First, PPO-LSTM raised mean 6-by-6 success from about 91 to 99 percent, with gains on all three seeds. Second, when we reset memory at every step, success rates dropped on both grid sizes. Third, a key limitation is that PPO-LSTM’s 8-by-8 success rate varied widely across just three seeds, from 9 to 79 percent. It also took about three times as long to train.',
+  '9b': 'In a separate follow-up, we combined curriculum training and one-hot encoding, then switched from greedy actions to sampling. On new 8-by-8 maps, transfer success reached 99.1 percent.',
+  '9c': 'That wraps up our DoorKey project. Thank you for listening. We’re happy to take your questions.',
 
   // Backups
   'b1': 'Q3: We tested 4-frame stacking on the same primary pool: 64.33% ± 55.72% on 6×6 and 30.00% ± 30.51% on 8×8, with seed 0 scoring 0% on both. A 4-step window cannot see past 4 steps.',
@@ -73,7 +72,7 @@ export const REDLINES_EN = {
   protocol: 'Never treat 300 episodes as 300 independent samples.',
   results: 'Do not say "statistically significant" or "transfer improved by 6 points".',
   mechanism: 'Say "relies on history"—do not claim it "learned a map" or "remembered the door".',
-  cases: 'Describe only observed actions (door toggling, left-right turning), not "it forgot the door".',
+  cases: 'Classify timeouts by their last 100 steps. The traces show which actions repeat. The cause remains open.',
   close: 'Do not claim "final 99.9%"—that includes a local planner and belongs only in Backup B2.',
 };
 

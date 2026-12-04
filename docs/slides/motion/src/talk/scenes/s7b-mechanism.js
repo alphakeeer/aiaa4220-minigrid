@@ -21,7 +21,7 @@ export default {
   beats: [
     { id: '7b1', dur: 2.8, note: '提升是否真来自记忆？我们做了每步重置隐状态的消融：权重、地图和贪心策略不变，只在每步决策前清零 LSTM 状态。' },
     { id: '7b2', dur: 3.2, pdf: true, note: '结果三个种子在两尺寸全线下降：6×6 从 99% 降至 71%，8×8 从 55% 降至 18%。清零本身会引入隐状态分布偏移，因此我们只给“策略依赖历史”的保守结论，不宣称它学到了显式地图。' },
-    { id: '7b3', dur: 3.0, pdf: true, note: '针对参数翻倍的疑问，我们在独立共同测试集上训了 43 万参数匹配的前馈网络，它 6×6 仅 83%，8×8 仅 16%，均明显低于 LSTM。这不支持“纯粹参数多”的解释，当然两者结构仍有差异。' },
+    { id: '7b3', dur: 3.0, pdf: true, note: '为了控制参数量的影响，我们又做了一组消融，用带 MLP 策略头和价值头的前馈 PPO 做对照，让它的总参数量与 PPO-LSTM 接近。它在两种地图尺寸上的成功率都低于 PPO-LSTM，说明多出来的参数很难解释这次提升。' },
   ],
   redline: '只说“策略依赖历史”；不要说“学到了地图”或“记住了门”。',
   mount(ctx) {
@@ -35,12 +35,12 @@ export default {
     // ---- 7b-1: the chain from 5b, wiped step by step (the wiped run's own observations)
     const WL = document.createElement('div'); WL.className = 'layer'; front.append(WL);
     const wsvg = svgIn(WL);
+    wsvg.style.top = '64px';
     const chain = makeChain(wsvg, 'lstm_s0_wiped');
     const same = put(WL, 'div', { x: 120, y: 232, html: ['same weights', 'same maps', 'same greedy rule'].map((t) => `<span class="chip" style="font-size:19px">${t}</span>`).join('&ensp;') + `&ensp;<span class="small">only change: h ← 0 before each action</span>` });
     const eraser = s('g', { style: 'visibility:hidden' });
     eraser.append(s('rect', { x: -3, y: CH.yB - 70, width: 6, height: 140, rx: 3, fill: COL.note }), s('rect', { x: -22, y: CH.yB - 70, width: 19, height: 140, fill: COL.note, opacity: 0.12 }));
     wsvg.append(eraser);
-    const wcap = put(WL, 'div.small', { x: 120, y: 890, html: 'observations and actions here are from the wiped run (PPO-LSTM seed 0, first 8×8 map): identical until the door, then it turns in the doorway' });
 
     // ---- 7b-2: slope charts, normal → wiped, per seed
     const SL = document.createElement('div'); SL.className = 'layer'; front.append(SL);
@@ -114,7 +114,6 @@ export default {
       chain.set({ p: T.L('7b1', 0, 0.35), wipe: T.started('7b1') && T.L('7b1', 0.35, 1) > 0 ? wp : -1 });
       svgVis(eraser, wp > 0 && wp < 1 ? 1 : wp >= 1 ? 1 - T.P('7b1', 0.95, 1) : 0);
       eraser.setAttribute('transform', `translate(${chain.eraserX(wp).toFixed(1)},0)`);
-      io(wcap, T.P('7b1', 0.6, 0.9), 0, { dy: 6, blur: 0 });
       // 7b-2
       depth(SL, T.P('7b2', 0, 0.2), T.P('7b3', 0, 0.3), { k: 0.02 });
       slopes.forEach((P, pi) => {

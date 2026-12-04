@@ -55,7 +55,7 @@
    - 场景 5 展开 LSTM 时间链时，用它的真实观测。
    - 场景 8 四个智能体同图分叉。
    - 结尾亮起成功路径。
-2. **单位：一个点 = 一局测试。** 实心 = 成功，空心 = 失败。点阵在场景 4 第一次出现，在 7a 加入 LSTM，在 7b 被清空记忆后变空心，在 8d 汇成阶段条形。
+2. **单位：一个点 = 一局测试。** 实心 = 成功，空心 = 失败。点阵在场景 4 第一次出现，在 7a 加入 LSTM，在 7b 被清空记忆后变空心。
 3. **图号：** 每个场景的主图带论文式图注（`Fig. 4 · Baseline final test, one dot per episode.`），PDF 每页就是一张带图注的论文图。
 4. **页边批注：** 所有口径限制（`n = 3`、`one seed: 9%`、`cause untested`、`wiping also shifts the state distribution`）用红色衬线小字，加一条引线指向数据，像审稿人的批注。它在数据到位之后才出现。
 
@@ -372,7 +372,7 @@
 - 顶部标签 `separate common test pool (maps 5,000,000+) · 3 seeds`。
 - 页边批注 `architectures still differ`。
 
-#### 场景 8 · 成功与失败（8a–8c 同时导出为演示视频）
+#### 场景 8 · 成功与失败（8a、8b、8c 同时导出为演示视频）
 
 **8a（6.0 s）** 标题 `Same map: all four take the key at step 3 and open the door at step 6.`（四者前 6 步的转向方向不完全相同，所以不说“前 6 步完全一致”。）
 
@@ -388,20 +388,11 @@
   - 三格依次出现事件行：`× timeout at step 640 · toggled the door 634×`、`… turned left / right 634×`、`… turned in the doorway 633×`（按轨迹逐条计数）。
 - 三张失败图边框变成空心虚线，与“空心 = 失败”一致。
 
-**8c ★（4.6 s）** 标题 `Two successes, two failures, picked by rule.`
+**8c ★（9.2 s）** 标题 `Failure Modes Analysis`
 
-- 四图缩成一行，上移。下方第五张小图：6×6 第一张测试图，基线种子 0，12 步成功（蓝色轨迹快放）。
-- 底部规则（与 trace manifest 一致）：`Each case is the first test map or the first failure of its run`；成功 = LSTM s0 与 PPO s0（6×6）的首张测试图；失败 = PPO s1 的首个 8×8 失败、LSTM s2 的首个“开门后” 8×8 失败；清空记忆一格是诊断，不计入四条。
-
-**8d ★（3.6 s）** 标题 `Memory gets more agents to the door. Failures move to after it.`
-
-- 小图退场。300 局点阵（每种方法 3 块 × 100）在镜头里重新排序，按阶段分成三段，再压扁成堆叠横条：
-  - `failed before the door`：空心灰
-  - `failed after the door`：空心红边
-  - `success`：实心方法色
-- 数值：PPO `78 · 77 · 145`；LSTM `34 · 102 · 164`。LSTM 的“开门后失败”段里，种子 2 的 74 局用斜线标出。
-- 顶行标签 `door opened 222 → 266 of 300`。
-- 页边批注 `observed: door toggling, left–right turns · cause not yet tested`。
+- 同图回放淡出，超时分类表先显示 Looping 及其三类，再显示 Repeated forward attempts while blocked，最后显示限制和下一步。分类依据是每次超时前最后 100 步的动作和位置，每种方法各回放 300 局 8×8 测试。
+- 循环合计为 141 和 67，包含原地左右转向 64 和 59、反复交互 52 和 3、多格路径循环 25 和 5。受阻前进另列为 9 和 18。数据取自原 PPT 第 8 页及备注。
+- 表格之后显示 `Limits and Next Tests`。轨迹显示反复出现的行为，具体成因仍待检验。固定主实验权重和地图，通过案例回放探索失败机制。
 
 #### 场景 9 · 结论与提问
 
@@ -442,7 +433,7 @@
 | ------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------- |
 | 现场放映 `player/`  | `python3 tools/serve.py` 后打开 `http://127.0.0.1:8767/player/`         | 上台，翻页笔逐拍；`P` 打开演讲者视图（讲稿、计时、问答） |
 | 整片 MP4            | `mh render exports/talk-v1.mp4`                                         | 电脑出问题时的备用                                       |
-| 演示视频（约 32 s） | `node tools/render-demo.mjs`：只渲染场景 8（8a–8d），从空白纸面开始     | 单独提交的演示视频                                       |
+| 演示视频（约 32 s） | `node tools/render-demo.mjs`：只渲染场景 8（8a、8b、8c），从空白纸面开始 | 单独提交的演示视频                                       |
 | PDF                 | `node tools/export-pdf.mjs exports/talk.pdf --final`（每个 ★ 停帧一页） | 提交的幻灯片                                             |
 | PPTX                | 由 PDF 页图生成（每页一张整页图，讲稿放进备注）                         | 格式要求                                                 |
 
