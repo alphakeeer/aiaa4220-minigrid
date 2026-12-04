@@ -11,9 +11,9 @@ export default {
   id: 'change', chapter: 'a2', speaker: 'M2', budget: 46,
   src: '<b>Fig. 5</b> configs/ppo_lstm.json · SB3-Contrib RecurrentPPO, lstm_hidden_size = 128, one layer, separate actor / critic LSTMs · observations: PPO-LSTM seed 0, first 8×8 test map',
   beats: [
-    { id: '5a', dur: 3.2, note: '谢谢 Zilang。基线在 6×6 基本学会了，但只看 7×7 视野在更大图上受限。按手册的记忆选项，我们只改一处：在 CNN 特征后，给 actor 和 critic 各加一层 128 单元 LSTM。' },
-    { id: '5b', dur: 3.4, pdf: true, note: '它怎么起作用？一局里，隐状态一步步往后传，开新局再清零。像第 8 步门转出视野后，前面看过的信息还有机会留在状态里。' },
-    { id: '5c', dur: 3.4, pdf: true, note: '为了确定变化来自记忆，其余全锁死：观测、CNN、奖励、PPO 超参、100 万步和贪心测试全不变。只有两点跟着变：按时间顺序训练改用 RecurrentPPO，参数从 17 万涨到 43 万，7b 会专门做对照。' },
+    { id: '5a', dur: 3.2, note: '谢谢 Zilang。我们保留了 CNN，在 actor 和 critic 后续的分支里各加一个 128 单元的 LSTM。先看训练预算相同时，记忆能不能提高 6×6 最终测试的成功率。' },
+    { id: '5b', dur: 3.4, pdf: true, note: '看到第 8 步，门已经出了画面。隐状态可以把之前看到的信息带到这一步；换一局，状态就清零。' },
+    { id: '5c', dur: 3.4, pdf: true, note: '输入和奖励沿用基线。训练时 RecurrentPPO 要按顺序读一段轨迹，模型也从约 17 万参数增到 43 万。稍后会单独检查参数量的影响。' },
   ],
   redline: '不要说“LSTM 记住了门的位置”：只说“信息有机会保留”。',
   mount(ctx) {
@@ -21,7 +21,7 @@ export default {
     const hd = heads(front, '05 · One controlled change', [
       ['5a', 'Add an <em>LSTM inside each branch</em>.'],
       ['5b', 'Its hidden state <em>h</em> carries across steps, and resets each episode.'],
-      ['5c', 'Everything else is <mark>held fixed</mark>.'],
+      ['5c', 'The model grows. The <mark>training budget</mark> stays fixed.'],
     ]);
 
     // ---- 5a: the network from scene 3, with the LSTMs dropped in
