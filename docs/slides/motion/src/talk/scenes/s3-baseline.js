@@ -6,9 +6,9 @@ export default {
   id: 'baseline', chapter: 'a1', speaker: 'M1', budget: 51,
   src: 'Farama MiniGrid + SB3 tutorial feature extractor · <b>configs/ppo_baseline.json</b> · docs/ENVIRONMENT.md · commit 6a9e600',
   beats: [
-    { id: '3a', dur: 3.8, pdf: true, note: '（视野块流进网络）基线严格复现官方 MiniGrid 加 SB3 教程。7×7×3 观测经三层 2×2 卷积（16、32、64 通道）输出 128 维特征，再分给 actor、critic 两层 64 单元 MLP，用 PPO 训练。因为输入是类别编码而非像素，我们关闭了图像归一化。' },
-    { id: '3b', dur: 2.8, note: '奖励非常稀疏，仅到达终点才给正奖励，随步数线性衰减，公式在屏幕上；未到达则整局为 0。步数上限 6×6 为 360，8×8 为 640。' },
-    { id: '3c', dur: 3.2, pdf: true, note: '复现跑了 3 个种子、各 100 万步，每 5 万步存档并在开发集评估，最终采用确定性贪心测试。软硬件版本与 commit 全程冻结，后续 PPO 超参不变。' },
+    { id: '3a', dur: 3.8, pdf: true, note: "（沿网络图从左往右指）基线采用教程中的 CNN，配合 PPO 训练。CNN 从当前观测中提取特征；actor 选择动作，critic 估计未来奖励，帮助训练。这个模型不保留之前的观测。" },
+    { id: '3b', dur: 2.8, note: "只有到达终点才有奖励，越快完成，奖励越高。拿到钥匙或打开门本身，都没有即时奖励。" },
+    { id: '3c', dur: 3.2, pdf: true, note: "我们训练三个种子，每个一百万步。两种方法使用相同的预算和测试地图。最终测试每一步都选概率最高的动作，不进行随机采样。" },
   ],
   redline: '不要说“图像输入”；奖励公式不要逐字念。',
   mount(ctx) {

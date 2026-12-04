@@ -3,26 +3,26 @@
 
 export const NOTES_EN = {
   // Scene 1 · Zilang Zeng (M1, ~20s)
-  '1a': '(Pause 2s on opening frame.) Watch this agent: key at step 3, door unlocked at step 6—then it never moves forward again, toggling the door in place until step 640.',
-  '1b': 'Hi everyone, we’re Zilang, Zebin, and Zishen on the MiniGrid track. Our question: for a partially observed agent, does recurrent memory improve task completion?',
+  '1a': "(Pause briefly; point to the replay.) Watch this agent. It unlocks the door, then keeps opening and closing it until timeout.",
+  '1b': "Hi, I’m Zilang, presenting with Zebin and Zishen. We ask whether memory helps an agent with limited vision complete DoorKey.",
 
   // Scene 2 · Zilang Zeng (M1, ~40s)
-  '2a': 'The task is DoorKey: a wall and locked door split the room, so the agent must pick up the key, unlock the door, and reach the goal.',
-  '2b': 'It only sees a 7-by-7 local view in front of it, blocked by walls. Each cell gives three discrete codes—object, color, and door state—not RGB pixels.',
-  '2c': 'Seven discrete actions: turn left, turn right, forward, pick up, drop, toggle, and done.',
-  '2d': 'We train only on 6-by-6 maps, then test zero-shot transfer directly on unseen 8-by-8 maps.',
-  '2e': 'Once it turns away, the key and door leave view. Our hypothesis: at the same 1M-step budget, carrying in-episode history raises final 6-by-6 success; if the three-seed mean does not improve, it is not supported.',
+  '2a': "First, DoorKey: pick up the key, unlock the door, and reach the goal before timeout.",
+  '2b': "It sees a seven-by-seven local view: object, color, and state codes, with walls blocking visibility.",
+  '2c': "Seven actions let it move and interact with objects.",
+  '2d': "We train on six-by-six maps, then test larger eight-by-eight maps without further training.",
+  '2e': "Our hypothesis: memory improves final six-by-six success at the same budget. No mean improvement across three seeds would challenge it.",
 
   // Scene 3 · Zilang Zeng (M1, ~51s)
-  '3a': '(Observation enters network.) Our baseline strictly follows the official MiniGrid SB3 tutorial: 7-by-7-by-3 inputs pass through three 2-by-2 convolutions—16, 32, 64 channels—into 128-D features, then 64-by-64 actor and critic MLPs trained with PPO. Because inputs are discrete codes, we disable image normalization.',
-  '3b': 'Reward is sparse: positive only at the goal, decaying linearly with steps as shown on screen, and zero otherwise. Limits are 360 steps on 6-by-6 and 640 on 8-by-8.',
-  '3c': 'We run three seeds for exactly one million steps each, evaluating on dev maps every 50k steps, with greedy final tests. Versions, hardware, and commit are frozen; PPO hyperparameters stay fixed.',
+  '3a': "(Follow the network from left to right.) Our baseline uses the tutorial CNN with PPO. The CNN extracts features from the current view. The actor chooses an action; the critic estimates future reward to guide learning. There is no memory of previous views.",
+  '3b': "Reward comes only at the goal, and finishing sooner earns more. Picking up the key or opening the door gives no immediate reward.",
+  '3c': "We train three seeds for one million steps each. Both methods use the same budget and test maps. Final tests choose the highest-probability action, without sampling.",
 
   // Scene 4 · Zilang Zeng (M1, ~40s)
-  '4a': '(Episodes form dot grids.) Each dot is one test episode, 100 per block—filled for success, hollow for failure.',
-  '4b': 'Baseline scores 98, 92, and 82 percent on 6-by-6—about 91 percent, SD 8—but drops to roughly 48 percent on zero-shot 8-by-8. Larger-map transfer remains weak.',
-  '4c': 'All sanity checks pass: exact one million steps including the final 576-step update, finite weights with no NaNs, and verified checkpoint reload.',
-  '4d': 'Note: an earlier Windows baseline cohort had one seed that never learned. We keep it separate—all comparisons today run on one machine. (Hand-off) Next, Zebin covers our change and protocol.',
+  '4a': "(Point to the dot grids.) Each dot is one test episode: filled means success, hollow means failure. Each block has one hundred episodes.",
+  '4b': "Across three seeds, success averages about ninety-one percent on six-by-six, but only forty-eight percent on eight-by-eight. So, larger maps remain a challenge.",
+  '4c': "We verified the full training budget, finite model weights, and consistent results after reloading the saved models.",
+  '4d': "Earlier Windows runs stay separate; today’s comparison uses one machine. (Hand over.) Zebin will now explain how we add memory.",
 
   // Scene 5 · Zebin Chen (M2, ~46s)
   '5a': 'Under the handbook’s Memory option, we make one bounded change: after the CNN features, we insert an independent 128-unit, single-layer LSTM into both actor and critic.',
