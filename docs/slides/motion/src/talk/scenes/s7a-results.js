@@ -16,11 +16,11 @@ export default {
   id: 'results', chapter: 'a2', speaker: 'M2', budget: 56,
   src: '<b>Fig. 7</b> docs/results/raw/memory_primary/*/evaluation.csv · dev curves: 100 dev maps per point, mean ± sample SD over 3 seeds (thin lines: single seeds) · final test: 100 fixed maps per size, greedy',
   beats: [
-    { id: '7a1', dur: 3.8, pdf: true, note: '先看训练过程。蓝色基线前期学得快，橙色起步慢，最后更高。阴影表示三个训练种子之间的波动。' },
-    { id: '7a2', dur: 2.2, note: '蓝线在 35 万步首次达到 80%，橙线又用了 10 万步。' },
-    { id: '7a3', dur: 3.6, pdf: true, note: '在最终的 6×6 测试上，三个种子都提高了，最少提高 2 个百分点，最多提高 18 个。这支持了我们对训练尺寸的假设。' },
-    { id: '7a4', dur: 2.8, pdf: true, note: '换到 8×8，均值还是上升。看第三列，种子 2 从 58% 降到了 9%。迁移收益很依赖哪次训练。' },
-    { id: '7a5', dur: 3.0, pdf: true, strap: 'M3', note: '训练也更久了：同一台 CPU 上，每次由约 12 分半增加到 39 分钟。下面交给 Zishen，看策略到底有多依赖这个隐状态。' },
+    { id: '7a1', dur: 3.8, pdf: true, note: '按这套协议，先看训练期的 6×6 开发曲线。蓝色基线涨得快，但后期一直在晃；橙色 LSTM 起步慢，后半程更高也更稳，阴影是三个种子间的标准差。' },
+    { id: '7a2', dur: 2.2, note: '慢多少呢？均值线首次过 80%，基线在 35 万步，LSTM 晚 10 万步到 45 万步。' },
+    { id: '7a3', dur: 3.6, pdf: true, note: '那最终测试怎么样？主指标 6×6 上，LSTM 拿了 100%、98%、100%，比对应基线高 2、6、18 个点，均值约 91% 升到 99%。三颗种子全涨，支持假设，但仅 3 个种子不做显著性结论。' },
+    { id: '7a4', dur: 2.8, pdf: true, note: '可一换到未见过的 8×8，情况就变了：前两个种子到 76% 和 79%，看第三列，种子 2 却从 58% 掉到 9%，标准差近 40，不能说迁移变稳定了。' },
+    { id: '7a5', dur: 3.0, pdf: true, strap: 'M3', note: '而且 6×6 的提升也有代价：开发 AUC 更低，单次训练近 39 分钟是基线 3 倍，8×8 路径也略长。那提升到底靠记忆还是靠参数多？（交棒）下面请 Zishen 做机制检验和失败分析。' },
   ],
   redline: '不要说“显著提升”，也不要说“迁移提升了 6 个点”。',
   mount(ctx) {
