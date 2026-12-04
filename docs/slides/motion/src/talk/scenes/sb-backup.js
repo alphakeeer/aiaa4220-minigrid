@@ -69,16 +69,16 @@ export const B3 = mk('b3', 'Environment and platform: <mark>one machine</mark> f
     put(f, 'div.card.dash', { x: 1200, y: 270, w: 600, html: `<div style="padding:26px 30px"><div class="kick">Earlier Windows cohort · kept apart</div><div style="margin-top:16px"><span class="num" style="font-size:44px;color:${COL.ppoD}">${DATA.windows.s6}%</span><span class="small"> 6×6</span>&emsp;<span class="num" style="font-size:44px;color:${COL.ppoD}">${DATA.windows.s8}%</span><span class="small"> 8×8</span></div><div class="lbl s" style="margin-top:14px;color:${COL.ink2}">Baseline, 3 seeds; seed 1 never learned. A different platform, so it is never mixed with the compared runs.</div></div>` }),
   ]);
 
-export const B4 = mk('b4', 'Every seed, every secondary metric.',
+export const B4 = mk('b4', 'Final tests and learning speed, by training seed.',
   'docs/results/raw/memory_primary/*/evaluation.csv · steps to 80%: first scheduled dev evaluation ≥ 80% (50k resolution)',
   'Q1 / Q4 备查：逐种子次要指标。注意 LSTM 种子 2 在 8×8 开门 83 局但只成功 9 局。',
   (f) => {
     const rows = [];
     ['ppo', 'lstm'].forEach((m) => [0, 1, 2].forEach((sd) => {
       const a = DATA.perSeed[`${m}6_${sd}`], b = DATA.perSeed[`${m}8_${sd}`];
-      rows.push([`${tag(m)}&ensp;seed ${sd}`, a.success, first80(DATA.curves[m][sd]), b.success, b.door, b.median_steps == null ? 'N/A' : b.median_steps]);
+      rows.push([`${tag(m)}&ensp;seed ${sd}`, a.success, a.mean_return.toFixed(3), first80(DATA.curves[m][sd]), b.success, b.mean_return.toFixed(3), b.door, b.median_steps == null ? 'N/A' : b.median_steps]);
     }));
-    return [table(f, 120, 260, [330, 200, 240, 200, 260, 300], ['run', '6×6 success', 'dev: first ≥ 80%', '8×8 success', '8×8 door opened', '8×8 median steps'], rows, { size: 23, note: 'success and door counts out of 100 final-test maps · median steps over successful episodes only' })];
+    return [table(f, 120, 260, [225, 180, 210, 220, 180, 210, 225, 240], ['run', '6×6 success', '6×6 return', 'dev: first ≥ 80%', '8×8 success', '8×8 return', '8×8 door opened', '8×8 median steps'], rows, { size: 23, note: 'Per seed and size: 100 final episodes. Return is the mean across all 100. Median steps uses successful episodes only.' })];
   });
 
 export const BACKUPS = [B1, B2, B3, B4];

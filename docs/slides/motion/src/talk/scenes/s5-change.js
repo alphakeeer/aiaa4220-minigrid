@@ -11,9 +11,9 @@ export default {
   id: 'change', chapter: 'a2', speaker: 'M2', budget: 46,
   src: '<b>Fig. 5</b> configs/ppo_lstm.json · SB3-Contrib RecurrentPPO, lstm_hidden_size = 128, one layer, separate actor / critic LSTMs · observations: PPO-LSTM seed 0, first 8×8 test map',
   beats: [
-    { id: '5a', dur: 3.2, note: '对应手册“记忆”选项，我们只做一处有边界改动：在卷积特征之后，给 actor 和 critic 各插入一个 128 单元单层 LSTM。' },
-    { id: '5b', dur: 3.4, pdf: true, note: '隐状态在单局内沿时间步传递，新回合开始时清零，使离开视野的关键物体信息有机会保留。' },
-    { id: '5c', dur: 3.4, pdf: true, note: '其余全部固定：观测、CNN、稀疏奖励、PPO 超参、100 万步、种子和贪心测试不变。实现差异有两点：训练需按序列切 minibatch，改用 SB3-Contrib 的 RecurrentPPO；参数从约 17 万增至 43 万，稍后用对照回应。' },
+    { id: '5a', dur: 3.2, note: '谢谢 Zilang。基线只看 7×7 在大图上受限。按手册记忆选项，我们只改一处：保留 CNN，给 actor 和 critic 各加一层 128 单元 LSTM。' },
+    { id: '5b', dur: 3.4, pdf: true, note: '怎么起作用？一局里隐状态逐步传递，开新局清零；像第 8 步门出了视野，之前信息仍有机会保留。' },
+    { id: '5c', dur: 3.4, pdf: true, note: '为分离记忆效果，其余条件全锁死。只有两点跟着变：按序列训练换 RecurrentPPO，参数从 17 万涨到 43 万，7b 会专门对照。' },
   ],
   redline: '不要说“LSTM 记住了门的位置”：只说“信息有机会保留”。',
   mount(ctx) {
@@ -21,7 +21,7 @@ export default {
     const hd = heads(front, '05 · One controlled change', [
       ['5a', 'Add an <em>LSTM inside each branch</em>.'],
       ['5b', 'Its hidden state <em>h</em> carries across steps, and resets each episode.'],
-      ['5c', 'Everything else is <mark>held fixed</mark>.'],
+      ['5c', 'The model grows. The <mark>training budget</mark> stays fixed.'],
     ]);
 
     // ---- 5a: the network from scene 3, with the LSTMs dropped in

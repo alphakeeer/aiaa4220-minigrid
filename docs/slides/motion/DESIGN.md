@@ -287,25 +287,11 @@
 
 #### 场景 6 · 受控协议
 
-**6a（2.8 s）** 标题 `Both methods run through the identical pipeline.`
+**6a（2.8 s）** 从种子 0 开始。蓝、橙两个策略同步抵达 1M 步；同一评测器在固定的 6×6、8×8 测试图上运行贪心策略。两个缩略图取自真实轨迹。
 
-- 两条横向轨道（蓝、橙）并行，各有一个小方块代表一次训练，同步穿过四道闸：`1M budget` → `seeds 0 · 1 · 2` → `same fixed test maps` → `same evaluator`。
-- 每过一道闸，闸亮一下。
+**6b ★（3.2 s）** 绘制基线种子 0 的真实开发曲线，标出 550k 的 98% 与 1M 的 89%。只有最后一次更新后的权重连到最终测试。
 
-**6b（3.2 s）** 标题 `Dev maps draw curves. Test maps are opened once.`
-
-- 两个“地图盒”：
-  - `DEV · maps 1,000,000–1,000,099`：引线连到一枚小曲线图标，写 `curves only, no tuning`；
-  - `TEST · maps 2,000,000–2,000,099`：带锁；时间轴走到 `1M · final model` 时锁打开一次。
-- 页边批注 `no best-checkpoint picking`。
-
-**6c ★（3.2 s）** 标题 `The unit of uncertainty is the training seed (n = 3).`
-
-- 上半：主指标大字 `Final 6×6 success` 与 `8×8 zero-shot success`；下方一行次要指标胶囊：`mean return · median steps (successes) · dev AUC · steps to 80% · wall-clock`。
-- 下半是不确定性图解：
-  - 三个种子图标，各自牵着一块 100 点小点阵；
-  - 右侧写 `n = 3 independent runs`；
-  - 旁边一行被红线划掉的 `n = 300 episodes`。
+**6c ★（3.2 s）** 三块点阵分别对应基线三个训练种子的 100 局最终测试。每块收成一个成功率（98%、92%、82%），右侧显示三次训练的平均成功率 90.67% 与样本标准差 8.08 个百分点。
 
 #### 场景 7a · 主结果
 

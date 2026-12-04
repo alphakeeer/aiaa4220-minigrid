@@ -18,7 +18,8 @@ const relId = (abs) => relative(ROOT, abs).replace(/\\/g, '/');
 function collect(abs) {
   if (visited.has(abs)) return;
   visited.add(abs);
-  const src = readFileSync(abs, 'utf8');
+  // Normalize Windows checkouts before the line-based export transformation.
+  const src = readFileSync(abs, 'utf8').replace(/\r\n?/g, '\n');
   for (const m of src.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)) {
     collect(resolve(dirname(abs), m[1]));
   }

@@ -28,10 +28,10 @@ export default {
   id: 'repro', chapter: 'a1', speaker: 'M1', budget: 40,
   src: '<b>Fig. 4</b> docs/results/raw/memory_primary/baseline_seed{0,1,2}_1000000/evaluation.csv — final split · greedy · 100 fixed maps per size (episode seeds 2,000,000–2,000,099) · mean ± sample SD over 3 training seeds',
   beats: [
-    { id: '4a', dur: 3.4, note: '（测试局化成点飞入点阵）结果用点阵呈现：一点代表一局，一块 100 局，实心是成功，空心是失败。' },
-    { id: '4b', dur: 2.4, pdf: true, note: '基线 6×6 三个种子为 98%、92%、82%，均值约 91%，标准差 8；换到零样本 8×8 降到约 48%，大尺寸迁移明显不足。' },
-    { id: '4c', dur: 2.4, note: '基础核查全过：训练步数精确 100 万，末尾 576 步短 rollout 也完成了更新；权重有限无 NaN，重载检查点一致。' },
-    { id: '4d', dur: 2.2, strap: 'M2', note: '另外，团队早期在 Windows 上跑过一组基线，种子 1 未能学会。为控制平台差异，该批单独保留不混用，今天对比全部同机完成。（交棒）下面由 Zebin 介绍改动和协议。' },
+    { id: '4a', dur: 3.4, note: "（指向点阵）每个点代表一局测试：实心是成功，空心是失败。每块有一百局。" },
+    { id: '4b', dur: 2.4, pdf: true, note: "三个训练种子的平均成功率，在 6×6 上约为 91%，到了 8×8 则只有 48%。更大的地图仍然是一个挑战。" },
+    { id: '4c', dur: 2.4, note: "我们确认训练完成了全部预算，模型权重没有无效数值，保存后重新加载也能复现测试结果。" },
+    { id: '4d', dur: 2.2, strap: 'M2', note: "早期 Windows 实验单独保留；今天的比较都在同一台机器上完成。（交棒）接下来由 Zebin 介绍如何加入记忆。" },
   ],
   redline: '数字读法：屏上 90.67 ± 8.08，口播读“约 91%，标准差 8”。',
   mount(ctx) {

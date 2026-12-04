@@ -3,43 +3,43 @@
 
 export const NOTES_EN = {
   // Scene 1 · Zilang Zeng (M1, ~20s)
-  '1a': '(Pause 2s on opening frame.) Watch this agent: key at step 3, door unlocked at step 6—then it never moves forward again, toggling the door in place until step 640.',
-  '1b': 'Hi everyone, we’re Zilang, Zebin, and Zishen on the MiniGrid track. Our question: for a partially observed agent, does recurrent memory improve task completion?',
+  '1a': "(Pause briefly; point to the replay.) Watch this agent. It unlocks the door, then keeps opening and closing it until timeout.",
+  '1b': "Hi, I’m Zilang, presenting with Zebin and Zishen. We ask whether memory helps an agent with limited vision complete DoorKey.",
 
   // Scene 2 · Zilang Zeng (M1, ~40s)
-  '2a': 'The task is DoorKey: a wall and locked door split the room, so the agent must pick up the key, unlock the door, and reach the goal.',
-  '2b': 'It only sees a 7-by-7 local view in front of it, blocked by walls. Each cell gives three discrete codes—object, color, and door state—not RGB pixels.',
-  '2c': 'Seven discrete actions: turn left, turn right, forward, pick up, drop, toggle, and done.',
-  '2d': 'We train only on 6-by-6 maps, then test zero-shot transfer directly on unseen 8-by-8 maps.',
-  '2e': 'Once it turns away, the key and door leave view. Our hypothesis: at the same 1M-step budget, carrying in-episode history raises final 6-by-6 success; if the three-seed mean does not improve, it is not supported.',
+  '2a': "First, DoorKey: pick up the key, unlock the door, and reach the goal before timeout.",
+  '2b': "It sees a seven-by-seven local view: object, color, and state codes, with walls blocking visibility.",
+  '2c': "Seven actions let it move and interact with objects.",
+  '2d': "We train on six-by-six maps, then test larger eight-by-eight maps without further training.",
+  '2e': "Our hypothesis: memory improves final six-by-six success at the same budget. No mean improvement across three seeds would challenge it.",
 
   // Scene 3 · Zilang Zeng (M1, ~51s)
-  '3a': '(Observation enters network.) Our baseline strictly follows the official MiniGrid SB3 tutorial: 7-by-7-by-3 inputs pass through three 2-by-2 convolutions—16, 32, 64 channels—into 128-D features, then 64-by-64 actor and critic MLPs trained with PPO. Because inputs are discrete codes, we disable image normalization.',
-  '3b': 'Reward is sparse: positive only at the goal, decaying linearly with steps as shown on screen, and zero otherwise. Limits are 360 steps on 6-by-6 and 640 on 8-by-8.',
-  '3c': 'We run three seeds for exactly one million steps each, evaluating on dev maps every 50k steps, with greedy final tests. Versions, hardware, and commit are frozen; PPO hyperparameters stay fixed.',
+  '3a': "(Follow the network from left to right.) Our baseline uses the tutorial CNN with PPO. The CNN extracts features from the current view. The actor chooses an action; the critic estimates future reward to guide learning. There is no memory of previous views.",
+  '3b': "Reward comes only at the goal, and finishing sooner earns more. Picking up the key or opening the door gives no immediate reward.",
+  '3c': "We train three seeds for one million steps each. Both methods use the same budget and test maps. Final tests choose the highest-probability action, without sampling.",
 
   // Scene 4 · Zilang Zeng (M1, ~40s)
-  '4a': '(Episodes form dot grids.) Each dot is one test episode, 100 per block—filled for success, hollow for failure.',
-  '4b': 'Baseline scores 98, 92, and 82 percent on 6-by-6—about 91 percent, SD 8—but drops to roughly 48 percent on zero-shot 8-by-8. Larger-map transfer remains weak.',
-  '4c': 'All sanity checks pass: exact one million steps including the final 576-step update, finite weights with no NaNs, and verified checkpoint reload.',
-  '4d': 'Note: an earlier Windows baseline cohort had one seed that never learned. We keep it separate—all comparisons today run on one machine. (Hand-off) Next, Zebin covers our change and protocol.',
+  '4a': "(Point to the dot grids.) Each dot is one test episode: filled means success, hollow means failure. Each block has one hundred episodes.",
+  '4b': "Across three seeds, success averages about ninety-one percent on six-by-six, but only forty-eight percent on eight-by-eight. So, larger maps remain a challenge.",
+  '4c': "We verified the full training budget, finite model weights, and consistent results after reloading the saved models.",
+  '4d': "Earlier Windows runs stay separate; today’s comparison uses one machine. (Hand over.) Zebin will now explain how we add memory.",
 
   // Scene 5 · Zebin Chen (M2, ~46s)
-  '5a': 'Under the handbook’s Memory option, we make one bounded change: after the CNN features, we insert an independent 128-unit, single-layer LSTM into both actor and critic.',
-  '5b': 'Its hidden state carries across steps within an episode and resets at every episode start, so information about out-of-view objects can persist.',
-  '5c': 'Everything else stays locked: observations, CNN, sparse reward, PPO hyperparameters, 1M steps, seeds, and greedy tests. Two differences follow: ordered sequence minibatches via SB3-Contrib’s RecurrentPPO, and parameters rise from 167k to 431k—controlled for in Scene 7b.',
+  '5a': 'Thanks, Zilang. Seeing only 7-by-7 limits the baseline on larger maps. Under the Memory option, we make one change: keeping the CNN, we add a 128-unit LSTM to actor and critic.',
+  '5b': 'How does it help? Its hidden state carries across steps and resets each episode—so past step 8, out-of-view information can still persist.',
+  '5c': 'To isolate memory, everything else stays locked. Only two things change: sequence training via RecurrentPPO, and parameters rise from 167k to 431k—tested in Scene 7b.',
 
   // Scene 6 · Zebin Chen (M2, ~42s)
-  '6a': 'For a fair comparison, both methods share the exact same budget, three training seeds, fixed test maps, and shared evaluator.',
-  '6b': 'Dev maps only plot curves—never used for tuning or selection. Test maps stay locked and open once at the end, always on the final 1M-step model with no checkpoint picking.',
-  '6c': 'Primary metric is final 6-by-6 success, plus 8-by-8 zero-shot and all secondary metrics. Since 100 episodes from one model share weights, uncertainty is sample SD across n equals 3 training seeds.',
+  '6a': 'How do we compare fairly? Follow seed zero: both train for 1M steps, then face the same 6-by-6 and unseen 8-by-8 maps under one greedy evaluator; seeds 1 and 2 repeat this.',
+  '6b': 'Which checkpoint goes to the test? PPO seed zero peaked at 98 percent at 550k, ending at 89. To avoid cherry-picking, we fixed the rule: only the final weights enter the test.',
+  '6c': 'Each seed’s 100 test episodes collapse into one rate—98, 92, and 82 percent for PPO. Since one model’s episodes share weights, we take mean and SD across those three seeds.',
 
   // Scene 7a · Zebin Chen (M2, ~56s)
-  '7a1': 'Here are the 6-by-6 dev curves with plus-or-minus one sample SD. Blue PPO rises faster early but fluctuates later; orange LSTM starts slower yet ends higher and steadier.',
-  '7a2': 'On the mean curve, baseline first reaches 80 percent at 350k steps; LSTM reaches it at 450k.',
-  '7a3': 'On final 6-by-6 test, LSTM scores 100, 98, and 100 percent—up 2, 6, and 18 points over matched seeds, lifting the mean from about 91 to 99 percent. All three seeds improve, supporting our hypothesis; with n equals 3, we make no significance claim.',
-  '7a4': 'On zero-shot 8-by-8, results are unstable across seeds: 76, 79, and 9 percent, SD near 40—so we cannot claim reliable transfer gains.',
-  '7a5': 'The costs are clear: lower dev AUC, about 39 minutes per run—3 times baseline—and slightly longer 8-by-8 paths. (Hand-off) Next, Zishen presents mechanism checks and failure analysis.',
+  '7a1': 'Here are the 6-by-6 dev curves with one-SD bands. Blue PPO climbs faster early but fluctuates; orange LSTM starts slower yet finishes higher and steadier.',
+  '7a2': 'On the mean curve, PPO hits 80 percent at 350k steps, versus 450k for LSTM.',
+  '7a3': 'On final 6-by-6, LSTM scores 100, 98, and 100 percent—up 2, 6, and 18 points, from 91 to 99. All three improve, supporting our hypothesis—though with n equals 3, no significance claim.',
+  '7a4': 'On unseen 8-by-8, gains break down: two seeds hit 76 and 79 percent, yet seed 2 drops from 58 to 9, SD near 40—transfer is not reliable.',
+  '7a5': 'Costs are clear too: lower AUC, 39 minutes per run—3 times baseline—and slightly longer paths. So is it memory or extra parameters? Over to Zishen for mechanism checks and failure cases.',
 
   // Scene 7b · Zishen Lai (M3, ~41s)
   '7b1': 'Does the gain really come from memory? We run a state-reset ablation: same weights, maps, and greedy rule—only wiping LSTM state before every step.',
@@ -69,7 +69,7 @@ export const REDLINES_EN = {
   baseline: 'Do not say "image pixels"; do not read the reward formula word for word.',
   repro: 'Spoken rounding: screen shows 90.67 ± 8.08; say "about 91 percent, SD 8".',
   change: 'Do not say "LSTM remembers the door location"—only "information can persist in the state".',
-  protocol: 'Never treat 300 episodes as 300 independent samples.',
+  protocol: 'SD reflects variation across the three training runs. Note: 98% at 550k is on dev maps; seed 0’s final 98% is on test maps.',
   results: 'Do not say "statistically significant" or "transfer improved by 6 points".',
   mechanism: 'Say "relies on history"—do not claim it "learned a map" or "remembered the door".',
   cases: 'Classify timeouts by their last 100 steps. The traces show which actions repeat. The cause remains open.',

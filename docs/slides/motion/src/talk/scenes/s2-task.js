@@ -13,11 +13,11 @@ export default {
   id: 'task', chapter: 'a1', speaker: 'M1', budget: 40,
   src: '<b>Fig. 2</b> artifacts/videos/traces/task_baseline_6x6.json · <b>Fig. 3</b> first 8×8 test map — observation encoding as in MiniGrid 3.1 (Grid.encode, process_vis)',
   beats: [
-    { id: '2a', dur: 2.6, note: '任务是 DoorKey：房间被墙和锁门隔开，智能体需依次拾取钥匙、开门，再走到终点。' },
-    { id: '2b', dur: 3.2, note: '它只能看到面前 7×7 的局部视野且无法穿墙。每格是物体、颜色、门状态三个离散编码，不是 RGB 像素。' },
-    { id: '2c', dur: 2.4, note: '共 7 个离散动作：左转、右转、前进、拾取、放下、开关门和结束。' },
-    { id: '2d', dur: 2.6, note: '训练只在 6×6 上进行，训完直接放到未见过的 8×8 测试零样本迁移。' },
-    { id: '2e', dur: 3.6, pdf: true, note: '门和钥匙离开视野就不可见。我们假设：同样 100 万步预算下，携带回合内历史能提高最终 6×6 成功率；若三颗种子均值未提升，则不支持该假设。' },
+    { id: '2a', dur: 2.6, note: "先看任务：拿到钥匙、打开锁门，并在超时前到达终点。" },
+    { id: '2b', dur: 3.2, note: "它只能看到面前 7×7 的局部区域，墙会遮挡视线。输入是物体、颜色和状态的编码。" },
+    { id: '2c', dur: 2.4, note: "它通过七种动作移动，以及和物体交互。" },
+    { id: '2d', dur: 2.6, note: "我们在 6×6 地图上训练，再直接测试更大的 8×8 地图，不做额外训练。" },
+    { id: '2e', dur: 3.6, pdf: true, note: "我们的假设是：在相同训练预算下，记忆能提高最终的 6×6 成功率。如果三个训练种子的平均成功率没有提高，就不支持这个假设。" },
   ],
   redline: '观测不是像素：说“离散编码”，不要说“图像”。',
   mount(ctx) {

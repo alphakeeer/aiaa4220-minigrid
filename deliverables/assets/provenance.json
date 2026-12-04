@@ -1,0 +1,55 @@
+{
+  "scope": {
+    "report_sections": [
+      3,
+      5,
+      6,
+      7
+    ],
+    "slides": [
+      3,
+      4,
+      5
+    ],
+    "unrequested_report_fields": "blank",
+    "unrequested_slides": "byte-identical to template"
+  },
+  "source_commit": "6a9e6000ac57e0e75fd335b7de922adc841d4548",
+  "primary_csv_hashes": {
+    "docs/results/raw/memory_primary/baseline_seed0_1000000/evaluation.csv": "cb9d6bcf4955ec43beb2576106ef6870c5e33860b00a308715bae4f6c3cf9d0b",
+    "docs/results/raw/memory_primary/baseline_seed0_1000000/learning_curve.csv": "4968ed51b34edbdfd33a77ee5bdf361feaa4a3b402896a2cce18d45e317f3221",
+    "docs/results/raw/memory_primary/baseline_seed1_1000000/evaluation.csv": "92554ffce8d075ddb19afdf7528a8cf8464caa0f8ef822b549c41bc740f449e4",
+    "docs/results/raw/memory_primary/baseline_seed1_1000000/learning_curve.csv": "df90dbb7f6c15a26c0d10a2f0e3999c5daa9707cb87db4c30abaa7c6d6ab9459",
+    "docs/results/raw/memory_primary/baseline_seed2_1000000/evaluation.csv": "39cddc67e06e918fec7a716adc251141ee206daac0dbca74888dd2a1966dbe72",
+    "docs/results/raw/memory_primary/baseline_seed2_1000000/learning_curve.csv": "0642e23306c6d91c0a85e3545186721ce4a75b9cbdd601ddd07baf88f76ab1ee",
+    "docs/results/raw/memory_primary/recurrent_seed0_1000000/evaluation.csv": "195c13126ffbdabcccc835f67f47a1a0a4f5eb721890a5e8fa709742abcc2747",
+    "docs/results/raw/memory_primary/recurrent_seed0_1000000/learning_curve.csv": "a29cee58d66b7602ecfeb440bd19d492063773d47547c51bda9c527284845b2c",
+    "docs/results/raw/memory_primary/recurrent_seed1_1000000/evaluation.csv": "0b28c6ada5665b09335f4585ff72d8f357ad015d0bb87718d378884b0f5e3cf6",
+    "docs/results/raw/memory_primary/recurrent_seed1_1000000/learning_curve.csv": "ac1af283cc73052a7422c66b681256fa43f752b5d69096e434e3b94ebfec9d9b",
+    "docs/results/raw/memory_primary/recurrent_seed2_1000000/evaluation.csv": "986171a7546bf33425f15004c0f50123d2f04365602c8a787c92096e3defa872",
+    "docs/results/raw/memory_primary/recurrent_seed2_1000000/learning_curve.csv": "41f39cf0ec898c2c7003b79eb92e7cd2ce00c3ba3cc2bcc160616d5339ef3d8b"
+  },
+  "extensions_sources": [
+    "docs/EXPERIMENT_HISTORY.md",
+    "docs/results/summary/next_experiments/REPORT.md",
+    "docs/results/summary/high_score/REPORT.md"
+  ],
+  "images": {
+    "baseline_learning_curve.png": "recomputed from primary learning_curve.csv",
+    "primary_comparison.png": "recomputed from primary learning_curve.csv and verified summaries",
+    "doorkey_task_schematic.png": "illustrative 6x6 diagram, not a measured rollout"
+  },
+  "validation": {
+    "zip_xml_relationships": "passed",
+    "nonrequested_slides_unchanged": true,
+    "preview": "font-metric/SVG layout inspection; not an Office render",
+    "approximate_main_pages": 5,
+    "office_render_verified": false
+  },
+  "artifacts": {
+    "AIAA4220 Project 3 Presentation Template.pptx": "01edc99853d72445b494e08b8a4f52bbe2b3bc7f9b17112daa1a34f24e1d170a",
+    "AIAA4220_Presentation_Slides_3_4_5.pptx": "d9d822b24cde17b51a5933a881cea11fa2e52f8280cb9eb2c0a5341a7fd20487",
+    "AIAA4220_Report_Sections_3_5_6_7.docx": "2ab7d61cf15bd341afbc1ba84963a2f3cdf6cc43cfee510553658a661fed9f6f",
+    "AIAA4220_Written_Report_Template.docx": "dbfc7fd32de34a8425bcee310b8f92ea6bfb380ffe313f8c58e5125401bed355"
+  }
+}

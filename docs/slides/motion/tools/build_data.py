@@ -116,6 +116,7 @@ def main():
                 per_seed[f"{short}{size}_{seed}"] = {
                     "success": sum(float(r["success"]) > 0 for r in rs),
                     "door": sum(r["first_door_step"] not in ("", "None") for r in rs),
+                    "mean_return": statistics.mean(float(r["return"]) for r in rs),
                     "median_steps": statistics.median(succ_steps) if succ_steps else None,
                 }
 

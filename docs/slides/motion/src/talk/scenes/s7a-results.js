@@ -16,11 +16,11 @@ export default {
   id: 'results', chapter: 'a2', speaker: 'M2', budget: 56,
   src: '<b>Fig. 7</b> docs/results/raw/memory_primary/*/evaluation.csv · dev curves: 100 dev maps per point, mean ± sample SD over 3 seeds (thin lines: single seeds) · final test: 100 fixed maps per size, greedy',
   beats: [
-    { id: '7a1', dur: 3.8, pdf: true, note: '先看 6×6 开发曲线，阴影为正负一个样本标准差。蓝线基线前期上升更快，后期持续波动；橙线 LSTM 起步慢，后半程更高更稳。' },
-    { id: '7a2', dur: 2.2, note: '均值曲线首次到 80%，基线在 35 万步，LSTM 推迟到 45 万步。' },
-    { id: '7a3', dur: 3.6, pdf: true, note: '最终 6×6 测试，LSTM 三个种子为 100%、98%、100%，较同种子基线提高 2、6、18 个百分点，均值约 91% 升至 99%。三颗种子一致提升，支持主假设；但 n 等于 3，不做显著性宣称。' },
-    { id: '7a4', dur: 2.8, pdf: true, note: '但在零样本 8×8 上极不稳定：76%、79% 和 9%，标准差近 40，不能认为迁移得到稳定改善。' },
-    { id: '7a5', dur: 3.0, pdf: true, strap: 'M3', note: '代价同样明确：LSTM 开发 AUC 更低，单次训练约 39 分钟，是基线的 3 倍，8×8 成功步数也略长。（交棒）下面由 Zishen 汇报机制消融与失败分析。' },
+    { id: '7a1', dur: 3.8, pdf: true, note: '看 6×6 开发曲线。蓝线基线涨得快但后期在晃；橙线 LSTM 起步慢，后半程更高更稳，阴影是三种子标准差。' },
+    { id: '7a2', dur: 2.2, note: '均值首次过 80%，基线 35 万步，LSTM 晚 10 万步到 45 万步。' },
+    { id: '7a3', dur: 3.6, pdf: true, note: '最终 6×6 测试，LSTM 拿了 100%、98%、100%，比对应基线高 2、6、18 个点，均值约 91% 到 99%。全涨支持假设，但仅 3 种子不做显著性结论。' },
+    { id: '7a4', dur: 2.8, pdf: true, note: '换到未见 8×8 就不同了：前两颗到 76%、79%，看第三列种子 2 从 58% 掉到 9%，标准差近 40，迁移并不稳定。' },
+    { id: '7a5', dur: 3.0, pdf: true, strap: 'M3', note: '代价也明确：AUC 更低，单次训练近 39 分钟是基线 3 倍，路径略长。那提升到底靠记忆还是参数多？（交棒）请 Zishen 做机制检验和失败分析。' },
   ],
   redline: '不要说“显著提升”，也不要说“迁移提升了 6 个点”。',
   mount(ctx) {
