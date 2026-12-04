@@ -8,6 +8,7 @@
 import { createEssay, TL } from '../src/talk/engine.js';
 import { SCENES } from '../src/talk/scenes/index.js';
 import { QA } from '../src/talk/qa.js';
+import { NOTES_EN, REDLINES_EN, QA_EN } from '../src/talk/script-en.js';
 import { CHAPTERS, member, memberLabel, GROUP } from '../src/talk/team.js';
 import { L, EN } from '../src/talk/lang.js';
 
@@ -226,6 +227,7 @@ function buildPresenter() {
         <button data-a="prev">◀</button><button data-a="next" class="primary">${L('下一拍 ▶', 'Next ▶')}</button>
         <button data-a="timer" id="pv-timer">${L('开始计时 ⏱', 'Start timer ⏱')}</button><button data-a="reset">${L('重置', 'Reset')}</button>
         <button data-a="smaller">A−</button><button data-a="bigger">A+</button>
+        <button data-a="script-lang" id="pv-slang" title="${L('切换中/英文口播稿与问答（L）', 'Toggle Chinese / English script & Q&A (L)')}">中文 / EN</button>
         <button data-a="edit" id="pv-edit" title="${L('现场编辑讲稿，自动保存在本机（E）', 'Edit script inline, auto-saved locally (E)')}">${L('改稿', 'Edit')}</button>
         <button data-a="black" id="pv-black">${L('黑屏', 'Black')}</button><button data-a="qa" id="pv-qa-btn">Q&amp;A</button>
       </div>
@@ -268,10 +270,23 @@ function buildPresenter() {
     tl.append(d);
   });
 
-  // Q&A
+  // script language toggle (instant switch inside presenter view, no reload)
+  let scriptEn = qs.get('lang') === 'en' || (qs.get('lang') !== 'zh' && store('mh.pv.scriptLang') === 'en');
+  const slBtn = $('pv-slang');
+  const syncSlangBtn = () => {
+    if (!slBtn) return;
+    slBtn.textContent = scriptEn ? '讲稿: EN' : '讲稿: 中文';
+    slBtn.classList.toggle('on', scriptEn);
+  };
+
+  // Q&A (re-rendered when switching Chinese ↔ English script)
   const qa = $('pv-qa');
-  qa.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:8px"><b>${L(`Q&amp;A 预案（${QA.length} 题）`, `Q&amp;A prep (${QA.length} questions)`)}</b><span style="font-size:12px;color:#8d949e">${L('Esc 关闭 · 先认边界，再给证据锚点（每题 35–45 秒）', 'Esc to close · admit the limit first, then give the evidence anchor (35–45 s each)')}</span></div>` +
-    QA.map((x) => `<details><summary>${x.q}</summary><div class="who">${L('主答', 'Lead')}: ${x.who}</div><div class="ans">${x.a}</div><button data-go="${x.go}" style="margin-top:8px">${L('跳到相关场景 ↗', 'Go to scene ↗')}</button></details>`).join('');
+  const renderQA = () => {
+    const list = scriptEn ? QA_EN : QA;
+    qa.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:8px"><b>${scriptEn ? `Q&amp;A prep (${list.length} questions)` : `Q&amp;A 预案（${list.length} 题）`}</b><span style="font-size:12px;color:#8d949e">${scriptEn ? 'Esc to close · admit the limit first, then give the evidence anchor (35–45 s each)' : 'Esc 关闭 · 先认边界，再给证据锚点（每题 35–45 秒）'}</span></div>` +
+      list.map((x) => `<details><summary>${x.q}</summary><div class="who">${scriptEn ? 'Lead' : '主答'}: ${x.who}</div><div class="ans">${x.a}</div><button data-go="${x.go}" style="margin-top:8px">${scriptEn ? 'Go to scene ↗' : '跳到相关场景 ↗'}</button></details>`).join('');
+  };
+  renderQA();
   qa.addEventListener('click', (e) => { const b = e.target.closest('button[data-go]'); if (b) goStop(lastStopOfScene(SCENES.findIndex((s) => s.id === b.dataset.go))); });
   const toggleQA = (on) => { const v = typeof on === 'boolean' ? on : !qa.classList.contains('on'); qa.classList.toggle('on', v); $('pv-qa-btn').classList.toggle('on', v); };
 
@@ -318,18 +333,29 @@ function buildPresenter() {
 
   // notes: every beat of the current scene, current beat highlighted + inline editing
   const notesEl = $('pv-notes');
-  const NOTES_KEY = 'mh.pv.notes.' + (EN ? 'en' : 'zh');
-  let customNotes = {};
-  try { customNotes = JSON.parse(store(NOTES_KEY) || '{}') || {}; } catch (e) { customNotes = {}; }
+  const notesKey = () => 'mh.pv.notes.' + (scriptEn ? 'en' : 'zh');
+  const loadCustomNotes = () => { try { return JSON.parse(store(notesKey()) || '{}') || {}; } catch (e) { return {}; } };
+  let customNotes = loadCustomNotes();
   let editMode = false;
   const escHtml = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const getNote = (beat) => (Object.prototype.hasOwnProperty.call(customNotes, beat.id) ? customNotes[beat.id] : (beat.note || ''));
-  const saveNotes = () => store(NOTES_KEY, JSON.stringify(customNotes));
+  const defaultNote = (beat) => (scriptEn ? (NOTES_EN[beat.id] || beat.note || '') : (beat.note || ''));
+  const getNote = (beat) => (Object.prototype.hasOwnProperty.call(customNotes, beat.id) ? customNotes[beat.id] : defaultNote(beat));
+  const saveNotes = () => store(notesKey(), JSON.stringify(customNotes));
   const countWords = (sc) => {
-    const joined = sc.beats.map((x) => getNote(x)).join(EN ? ' ' : '');
-    return EN ? joined.split(/\s+/).filter(Boolean).length : joined.replace(/\s+/g, '').length;
+    const joined = sc.beats.map((x) => getNote(x)).join(scriptEn ? ' ' : '');
+    return scriptEn ? joined.split(/\s+/).filter(Boolean).length : joined.replace(/\s+/g, '').length;
   };
   const fitTA = (ta) => { ta.style.height = 'auto'; ta.style.height = Math.max(44, ta.scrollHeight) + 'px'; };
+  const toggleScriptLang = () => {
+    scriptEn = !scriptEn;
+    store('mh.pv.scriptLang', scriptEn ? 'en' : 'zh');
+    customNotes = loadCustomNotes();
+    syncSlangBtn();
+    renderQA();
+    update(true);
+    toast(scriptEn ? 'Switched presenter script to English (press L for 中文)' : '已切换为中文口播稿（按 L 切回 English）', 2000);
+  };
+  syncSlangBtn();
   const toggleEdit = (on) => {
     editMode = typeof on === 'boolean' ? on : !editMode;
     $('pv-edit').classList.toggle('on', editMode);
@@ -342,12 +368,12 @@ function buildPresenter() {
     const sc = SCENES[BEATS[cur].scene];
     const bt = sc.beats.find((x) => x.id === bid);
     const val = ta.value;
-    if (bt && val === (bt.note || '')) delete customNotes[bid];
+    if (bt && val === defaultNote(bt)) delete customNotes[bid];
     else customNotes[bid] = val;
     saveNotes();
     fitTA(ta);
     const wc = notesEl.querySelector('#pv-wc');
-    if (wc) wc.textContent = `${L('预算', 'budget')} ${sc.budget || 0}s · ${countWords(sc)} ${L('字', 'words')}`;
+    if (wc) wc.textContent = `${scriptEn ? 'budget' : '预算'} ${sc.budget || 0}s · ${countWords(sc)} ${scriptEn ? 'words' : '字'}`;
   });
   notesEl.addEventListener('click', (e) => {
     const bt = e.target.closest('button[data-ed]'); if (!bt) return;
@@ -396,18 +422,19 @@ function buildPresenter() {
       });
     } else {
       const words = countWords(sc);
-      const edBar = editMode ? `<div class="edbar"><span>${L('编辑模式 · 自动保存在本机（输入时翻页快捷键暂停）', 'Edit mode · auto-saved locally (hotkeys paused while typing)')}</span><span class="edbtns"><button type="button" data-ed="reset-scene">${L('还原本页', 'Reset scene')}</button><button type="button" data-ed="copy-all">${L('复制改稿', 'Copy edits')}</button><button type="button" class="primary" data-ed="done">${L('完成', 'Done')}</button></span></div>` : '';
-      notesEl.innerHTML = `<div class="hdr"><span>${L('讲稿', 'Script')} · ${sc.title} · ${spkLabel(sc.speaker)}</span><span id="pv-wc">${L('预算', 'budget')} ${sc.budget || 0}s · ${words} ${L('字', 'words')}</span></div>` +
+      const edBar = editMode ? `<div class="edbar"><span>${scriptEn ? 'Edit mode · auto-saved locally (hotkeys paused while typing)' : '编辑模式 · 自动保存在本机（输入时翻页快捷键暂停）'}</span><span class="edbtns"><button type="button" data-ed="reset-scene">${scriptEn ? 'Reset scene' : '还原本页'}</button><button type="button" data-ed="copy-all">${scriptEn ? 'Copy edits' : '复制改稿'}</button><button type="button" class="primary" data-ed="done">${scriptEn ? 'Done' : '完成'}</button></span></div>` : '';
+      const redText = scriptEn ? (REDLINES_EN[sc.id] || sc.redline) : sc.redline;
+      notesEl.innerHTML = `<div class="hdr"><span>${scriptEn ? 'Script (EN)' : '讲稿（中文）'} · ${sc.title} · ${spkLabel(sc.speaker)}</span><span id="pv-wc">${scriptEn ? 'budget' : '预算'} ${sc.budget || 0}s · ${words} ${scriptEn ? 'words' : '字'}</span></div>` +
         edBar +
         sc.beats.map((x, k) => {
           const isMod = Object.prototype.hasOwnProperty.call(customNotes, x.id);
           const txt = getNote(x);
-          const tag = `<span class="beat">${x.id} · ${k + 1} / ${sc.beats.length}${isMod ? `<em class="edtag">${L('已改', 'edited')}</em>` : ''}</span>`;
+          const tag = `<span class="beat">${x.id} · ${k + 1} / ${sc.beats.length}${isMod ? `<em class="edtag">${scriptEn ? 'edited' : '已改'}</em>` : ''}</span>`;
           const body = editMode ? `<textarea class="note-ed" data-bid="${x.id}" rows="2">${escHtml(txt)}</textarea>` : escHtml(txt);
           return `<p data-step="${k}" class="${k < b.step ? 'past' : k === b.step ? 'cur' : 'future'}${editMode ? ' editing' : ''}">${tag}${body}</p>`;
         }).join('') +
-        (sc.redline ? `<div class="red">⚠ ${L('别这样说', 'Don’t say')}: ${sc.redline}</div>` : '') +
-        (sc.id === 'end' ? `<p style="color:#8d949e;font-size:.7em">${L('讲完停在最后一拍进入 Q&amp;A · 按 Q 打开预案', 'Stay on the last beat for Q&amp;A · press Q for the prep')}</p>` : '');
+        (redText ? `<div class="red">⚠ ${scriptEn ? 'Don’t say' : '别这样说'}: ${redText}</div>` : '') +
+        (sc.id === 'close' ? `<p style="color:#8d949e;font-size:.7em">${scriptEn ? 'Stay on the last beat for Q&amp;A · press Q for the prep' : '讲完停在最后一拍进入 Q&amp;A · 按 Q 打开预案'}</p>` : '');
       if (editMode) notesEl.querySelectorAll('textarea.note-ed').forEach(fitTA);
       renderedScene = b.scene;
       renderedEdit = editMode;
@@ -436,6 +463,7 @@ function buildPresenter() {
     else if (a === 'timer') setTimer(!T.on); else if (a === 'reset') resetTimer();
     else if (a === 'smaller' || a === 'bigger') { const curSize = font || Math.round(parseFloat(getComputedStyle(notesEl).fontSize) || 20); font = Math.max(14, Math.min(40, curSize + (a === 'bigger' ? 2 : -2))); pv.style.setProperty('--pv-font', font + 'px'); store('mh.pv.font', String(font)); }
     else if (a === 'edit') toggleEdit();
+    else if (a === 'script-lang') toggleScriptLang();
     else if (a === 'lang') setLang(!EN);
     else if (a === 'black') { black = !black; post(window.opener, { type: 'essay:black', on: black }); bt.classList.toggle('on', black); }
     else if (a === 'qa') toggleQA();
@@ -446,6 +474,7 @@ function buildPresenter() {
     if (k === 't' || k === 'T') setTimer(!T.on);
     else if (k === 'r' || k === 'R') resetTimer();
     else if (k === 'e' || k === 'E') toggleEdit();
+    else if (k === 'l' || k === 'L') toggleScriptLang();
     else if (k === 'q' || k === 'Q') toggleQA();
     else if (k === 'Escape') { toggleQA(false); if (editMode) toggleEdit(false); }
     else if (k === '+' || k === '=') pv.querySelector('[data-a="bigger"]').click();
