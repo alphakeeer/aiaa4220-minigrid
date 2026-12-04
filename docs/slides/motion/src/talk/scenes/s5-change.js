@@ -11,9 +11,9 @@ export default {
   id: 'change', chapter: 'a2', speaker: 'M2', budget: 46,
   src: '<b>Fig. 5</b> configs/ppo_lstm.json · SB3-Contrib RecurrentPPO, lstm_hidden_size = 128, one layer, separate actor / critic LSTMs · observations: PPO-LSTM seed 0, first 8×8 test map',
   beats: [
-    { id: '5a', dur: 3.2, note: '谢谢 Zilang。基线在 6×6 基本学会了，但只看 7×7 视野在更大图上受限。按手册里的记忆选项，我们只改一处：保留原来的 CNN，在 actor 和 critic 后面各加一层 128 单元的 LSTM。' },
-    { id: '5b', dur: 3.4, pdf: true, note: '它怎么起作用？一局里，隐状态一步步往后传，新开一局再清零。像第 8 步门已经出了视野，前面看过的信息还有机会留在状态里。' },
-    { id: '5c', dur: 3.4, pdf: true, note: '为了确定变化来自记忆，观测、CNN、奖励、PPO 超参、100 万步和贪心测试全都锁死。只有两点跟着变：按时间顺序训练改用 RecurrentPPO，参数从 17 万涨到 43 万，这点待会儿在 7b 会专门做对照。' },
+    { id: '5a', dur: 3.2, note: '谢谢 Zilang。基线只看 7×7 在大图上受限。按手册记忆选项，我们只改一处：保留 CNN，给 actor 和 critic 各加一层 128 单元 LSTM。' },
+    { id: '5b', dur: 3.4, pdf: true, note: '怎么起作用？一局里隐状态逐步传递，开新局清零；像第 8 步门出了视野，之前信息仍有机会保留。' },
+    { id: '5c', dur: 3.4, pdf: true, note: '为分离记忆效果，其余条件全锁死。只有两点跟着变：按序列训练换 RecurrentPPO，参数从 17 万涨到 43 万，7b 会专门对照。' },
   ],
   redline: '不要说“LSTM 记住了门的位置”：只说“信息有机会保留”。',
   mount(ctx) {
