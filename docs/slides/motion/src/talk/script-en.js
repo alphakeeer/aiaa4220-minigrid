@@ -25,21 +25,21 @@ export const NOTES_EN = {
   '4d': "Earlier Windows runs stay separate; today’s comparison uses one machine. (Hand over.) Zebin will now explain how we add memory.",
 
   // Scene 5 · Zebin Chen (M2, ~46s)
-  '5a': 'Under the handbook’s Memory option, we make one bounded change: after the CNN features, we insert an independent 128-unit, single-layer LSTM into both actor and critic.',
-  '5b': 'Its hidden state carries across steps within an episode and resets at every episode start, so information about out-of-view objects can persist.',
-  '5c': 'Everything else stays locked: observations, CNN, sparse reward, PPO hyperparameters, 1M steps, seeds, and greedy tests. Two differences follow: ordered sequence minibatches via SB3-Contrib’s RecurrentPPO, and parameters rise from 167k to 431k—controlled for in Scene 7b.',
+  '5a': 'Thanks, Zilang. Baseline learns 6-by-6, but struggles to generalize from a 7-by-7 view alone. Under the handbook’s memory option, we make one change: after the CNN features, we add a 128-unit LSTM to both actor and critic.',
+  '5b': 'How does that help? Within each episode, the hidden state carries across steps and resets on a new episode—so even after the door leaves view at step 8, earlier information can still persist.',
+  '5c': 'To isolate memory, everything else stays locked: observations, CNN, reward, PPO settings, 1M steps, and greedy test. Only two things change: ordered sequence training via RecurrentPPO, and parameters rise from 167k to 431k—tested directly in Scene 7b.',
 
   // Scene 6 · Zebin Chen (M2, ~42s)
-  '6a': 'For a fair comparison, both methods share the exact same budget, three training seeds, fixed test maps, and shared evaluator.',
-  '6b': 'Dev maps only plot curves—never used for tuning or selection. Test maps stay locked and open once at the end, always on the final 1M-step model with no checkpoint picking.',
-  '6c': 'Primary metric is final 6-by-6 success, plus 8-by-8 zero-shot and all secondary metrics. Since 100 episodes from one model share weights, uncertainty is sample SD across n equals 3 training seeds.',
+  '6a': 'Now, how do we compare them fairly? Both run through the exact same pipeline: same 1M-step budget, same three seeds, same fixed maps, and the same evaluator.',
+  '6b': 'To prevent leakage or cherry-picking, dev maps only draw curves; test maps stay locked and open once on the final 1M-step model—never picking the best intermediate checkpoint.',
+  '6c': 'Our primary metric is final 6-by-6 success, alongside 8-by-8 transfer and secondary metrics. One key point: 100 episodes from one model share weights, so uncertainty is sample SD across n equals 3 training seeds.',
 
   // Scene 7a · Zebin Chen (M2, ~56s)
-  '7a1': 'Here are the 6-by-6 dev curves with plus-or-minus one sample SD. Blue PPO rises faster early but fluctuates later; orange LSTM starts slower yet ends higher and steadier.',
-  '7a2': 'On the mean curve, baseline first reaches 80 percent at 350k steps; LSTM reaches it at 450k.',
-  '7a3': 'On final 6-by-6 test, LSTM scores 100, 98, and 100 percent—up 2, 6, and 18 points over matched seeds, lifting the mean from about 91 to 99 percent. All three seeds improve, supporting our hypothesis; with n equals 3, we make no significance claim.',
-  '7a4': 'On zero-shot 8-by-8, results are unstable across seeds: 76, 79, and 9 percent, SD near 40—so we cannot claim reliable transfer gains.',
-  '7a5': 'The costs are clear: lower dev AUC, about 39 minutes per run—3 times baseline—and slightly longer 8-by-8 paths. (Hand-off) Next, Zishen presents mechanism checks and failure analysis.',
+  '7a1': 'With that protocol, let’s look at the 6-by-6 dev curves, shaded by one SD. Blue PPO climbs faster early but fluctuates later; orange LSTM starts slower yet finishes higher and steadier.',
+  '7a2': 'Specifically, the mean curve first hits 80 percent at 350k steps for PPO, versus 450k for LSTM.',
+  '7a3': 'How about the final test? On 6-by-6, LSTM scores 100, 98, and 100 percent—beating matched baseline seeds by 2, 6, and 18 points, from about 91 to 99 percent. All three seeds improve, supporting our hypothesis—though with n equals 3, we won’t claim significance.',
+  '7a4': 'Switch to unseen 8-by-8, though, and gains break down: two seeds reach 76 and 79 percent, while seed 2 drops to 9 percent, SD near 40—so we can’t claim reliable transfer.',
+  '7a5': 'Higher 6-by-6 accuracy isn’t free either: lower dev AUC, 39 minutes per run—3 times baseline—and slightly longer 8-by-8 paths. So did LSTM truly use memory, or just more parameters? Over to Zishen for mechanism checks and failure analysis.',
 
   // Scene 7b · Zishen Lai (M3, ~41s)
   '7b1': 'Does the gain really come from memory? We run a state-reset ablation: same weights, maps, and greedy rule—only wiping LSTM state before every step.',
