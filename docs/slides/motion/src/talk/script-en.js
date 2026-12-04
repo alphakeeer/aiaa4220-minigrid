@@ -53,7 +53,7 @@ export const NOTES_EN = {
 
   // Scene 9 · Zishen Lai (M3, ~44s)
   '9a': 'Three takeaways. First, PPO-LSTM raised mean 6-by-6 success from about 91 to 99 percent, with gains on all three seeds. Second, when we reset memory at every step, success rates dropped on both grid sizes. Third, a key limitation is that PPO-LSTM’s 8-by-8 success rate varied widely across just three seeds, from 9 to 79 percent. It also took about three times as long to train.',
-  '9b': 'In a separate follow-up, we combined curriculum training and one-hot encoding, then switched from greedy actions to sampling. On new 8-by-8 maps, transfer success reached 99.1 percent.',
+  '9b': 'Curriculum training gave the biggest gain, and one-hot encoding helped a little more. On new maps, action sampling brought the final policy to 99.1 percent.',
   '9c': 'That wraps up our DoorKey project. Thank you for listening. We’re happy to take your questions.',
 
   // Backups

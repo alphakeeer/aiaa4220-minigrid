@@ -391,10 +391,8 @@
 
 **9b ★（3.2 s）**
 
-- 结论卡上移，一条细分隔线下方是灰底区，左上角标 `FOLLOW-UP DIAGNOSTIC · different recipe & maps · not the primary comparison`。
-- 一根横条从 `91.2%` 长到 `99.1%`，标 `same frozen weights: greedy → sampled actions`。
-- 三枚标签依次贴上：`curriculum + one-hot` · `5 seeds` · `200 new 8×8 maps`。
-- 角标 `planner & full chain → backup`。
+- 结论卡上移。下方的单条横条依次标出固定尺寸 PPO-LSTM 55.3%、加入课程训练 88.7%、再加入 one-hot 92.0%。前三段使用同一留出集和贪心动作。
+- 橙色段标出最终的 99.1%。旁边另标同一批冻结模型在新地图上使用贪心动作得到的 91.2%，图下保留 `curriculum + one-hot`、`5 seeds`、`200 new 8×8 maps` 三个标签。
 
 **9c（3.0 s）**
 

@@ -25,13 +25,13 @@ python3 tools/serve.py
 
 ## 数据
 
-所有上屏数字由 `tools/build_data.py` 从仓库里的结果 CSV 与轨迹 JSON 生成到 `src/talk/data.js`，不手抄。结果更新后重跑：
+主要上屏数据由 `tools/build_data.py` 从结果 CSV 与轨迹 JSON 生成到 `src/talk/data.js`。结果更新后重跑：
 
 ```bash
 python3 tools/build_data.py
 ```
 
-唯一的例外是备用页 B1 的帧堆叠逐种子成功率（`src/talk/scenes/sb-backup.js` 顶部），取自 `docs/EXPERIMENT_HISTORY.md`。
+备用页 B1 的帧堆叠逐种子成功率取自 `docs/EXPERIMENT_HISTORY.md`。9b 训练对照的逐种子成功率取自 `docs/results/summary/next_experiments/REPORT.md`，在 `src/talk/scenes/s9-close.js` 中计算均值和百分点变化。
 
 ## 结构
 

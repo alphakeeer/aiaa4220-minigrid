@@ -1,8 +1,11 @@
 // Scene 9 · what we can claim, and questions (Member 3)
-import { put, io, fade, draw, clamp, lerp, ease, COL, DATA, simulate, at, svgIn, svgVis, s, heads, depth, worldBox, fmt2 } from './kit.js';
+import { put, io, lerp, ease, COL, DATA, simulate, at, svgIn, svgVis, s, heads, worldBox, fmt2 } from './kit.js';
 import { TEAM } from '../team.js';
 
 const SUM = DATA.summary, FU = DATA.followup;
+// docs/results/summary/next_experiments/REPORT.md, 8×8 greedy holdout, seeds 0–2.
+const [baseline, curriculum, oneHot] = [[70, 83, 13], [82, 98, 86], [98, 81, 97]]
+  .map(rates => rates.reduce((sum, rate) => sum + rate, 0) / rates.length);
 const strength = (n) => `<span style="display:inline-flex;gap:7px">${[0, 1, 2].map((k) => `<span style="width:18px;height:18px;border-radius:50%;box-sizing:border-box;${k < n ? `background:${COL.ink}` : `border:2px solid ${COL.ink4}`}"></span>`).join('')}</span>`;
 
 export default {
@@ -10,7 +13,10 @@ export default {
   src: 'Claims: Figs. 7–11 · Follow-up diagnostic: docs/FOLLOWUP_PROTOCOL.md, runs/next_experiments_20261119 — curriculum + one-hot recipe, 5 seeds, 200 new 8×8 maps; not comparable with the primary test',
   beats: [
     { id: '9a', dur: 3.2, pdf: true, note: '最后总结三点。第一，PPO-LSTM 把 6×6 的平均成功率从约 91% 提高到 99%，三个种子都有提升。第二，每步重置记忆后，两种地图尺寸上的成功率都下降了。第三，主要局限是只测了三个种子，PPO-LSTM 在 8×8 上的成功率波动很大，从 9% 到 79%。它的训练时间也约是基线的三倍。' },
-    { id: '9b', dur: 3.2, pdf: true, note: '我们还做了一组独立的后续实验，结合课程训练和 one-hot 编码，并把贪心选动作改为动作采样。在新的 8×8 地图上，迁移成功率达到 99.1%。' },
+    { id: '9b', dur: 3.2, pdf: true,
+      src: 'Follow-up: docs/results/summary/{next_experiments,high_score}/REPORT.md',
+      note: '课程训练带来的提升最大，one-hot 编码又提高了一点。换一组新地图后，用动作采样评估最终策略，成功率达到 99.1%。',
+    },
     { id: '9c', dur: 3.0, pdf: true, note: '以上就是我们的 DoorKey 项目。谢谢大家，欢迎提问。' },
   ],
   redline: '不要说“最终 99.9%”：那是叠加了规划器的结果，只在备用页。',
@@ -48,19 +54,36 @@ export default {
     const zone = put(FL, 'div', { x: 100, y: 640, w: 1720, h: 330, style: `background:${COL.paper2};border-radius:12px;border-top:2px solid ${COL.rule}` });
     const zk = put(FL, 'div.kick', { x: 140, y: 668, html: `<b>Follow-up diagnostic</b> · different recipe &amp; maps · <span style="color:${COL.note}">not the primary comparison</span>` });
     const BX0 = 520, BX1 = 1520, BYb = 790;
+    const top = BYb - 22, bottom = BYb + 22;
     const bx = (v) => BX0 + (v / 100) * (BX1 - BX0);
+    const pct = (v) => `${v.toFixed(1)}%`;
+    const oneHotX = bx(oneHot);
     const fsvg = svgIn(FL);
-    const track = s('rect', { x: BX0, y: BYb - 22, width: BX1 - BX0, height: 44, rx: 4, fill: COL.card, stroke: COL.rule, 'stroke-width': 1.2 });
-    const g1 = s('rect', { x: BX0, y: BYb - 22, width: 0, height: 44, rx: 4, fill: COL.ink3 });
-    const g2 = s('rect', { x: bx(FU.greedy[0]), y: BYb - 22, width: 0, height: 44, fill: COL.lstm });
-    const tick = s('line', { x1: bx(FU.greedy[0]), y1: BYb - 34, x2: bx(FU.greedy[0]), y2: BYb + 34, stroke: COL.ink, 'stroke-width': 2 });
-    fsvg.append(track, g1, g2, tick);
-    const lab = put(FL, 'div', { x: 140, y: BYb, anchor: 'cl', html: `<div class="lbl" style="color:${COL.ink}">same frozen weights</div><div class="small">greedy → sampled actions</div>` });
-    const vG = put(FL, 'div', { x: bx(FU.greedy[0]) - 12, y: BYb - 44, anchor: 'br', html: `<span class="small">greedy&ensp;</span><span class="num" style="font-size:30px;color:${COL.ink2}">${FU.greedy[0].toFixed(1)}%</span>` });
-    const vS = put(FL, 'div', { x: BX1 + 18, y: BYb, anchor: 'cl', html: `<span class="num" style="font-size:40px;color:${COL.lstmD}">${FU.sample[0].toFixed(1)}%</span><div class="small">sampled</div>` });
-    const chips = ['curriculum + one-hot', `${FU.seeds} seeds`, `${FU.maps} new 8×8 maps`].map((t, i) => put(FL, 'div', { x: 520 + i * 0, y: 880, html: `<span class="chip">${t}</span>` }));
-    let cx = 520; chips.forEach((c, i) => { c.style.left = cx + 'px'; cx += [252, 120, 210][i]; });
-    const meaning = put(FL, 'div.note', { x: 1208, y: 865, w: 420, html: 'much of the stall comes from greedy actions locking into a loop' });
+    const track = s('rect', { x: BX0, y: top, width: BX1 - BX0, height: 44, rx: 4, fill: COL.card, stroke: COL.rule, 'stroke-width': 1.2 });
+    fsvg.append(track);
+    const trainingSegments = [
+      ['PPO-LSTM', 0, baseline, COL.ink3, 0.30, 0.47],
+      ['+ curriculum', baseline, curriculum, COL.ppo, 0.47, 0.63],
+      ['+ one-hot', curriculum, oneHot, COL.brass, 0.63, 0.73],
+    ].map(([name, from, to, color, start, end]) => {
+      const fill = s('rect', { x: bx(from), y: top, width: 0, height: 44, fill: color });
+      fsvg.append(fill);
+      const below = to === oneHot;
+      const label = put(FL, 'div.small', {
+        x: bx(to) - 8, y: below ? bottom + 12 : top - 12, anchor: below ? 'tr' : 'br',
+        html: `${name}&ensp;<span class="num" style="font-size:30px;color:${COL.ink2}">${pct(to)}</span>`,
+      });
+      return { fill, label, width: bx(to) - bx(from), start, end };
+    });
+    const sampling = s('rect', { x: oneHotX, y: top, width: 0, height: 44, fill: COL.lstm });
+    const join = s('line', { x1: oneHotX, y1: top, x2: oneHotX, y2: bottom, stroke: COL.paper, 'stroke-width': 2 });
+    fsvg.append(sampling, join);
+    const lab = put(FL, 'div', { x: 140, y: BYb, anchor: 'cl', html: `<div class="lbl" style="color:${COL.ink}">PPO-LSTM follow-up</div><div class="small">8×8 transfer success</div>` });
+    const vG = put(FL, 'div.small', { x: BX1 + 18, y: top - 12, anchor: 'bl', html: `greedy&ensp;<span class="num" style="font-size:27px;color:${COL.ink2}">${pct(FU.greedy[0])}</span>` });
+    const vS = put(FL, 'div', { x: BX1 + 18, y: BYb, anchor: 'cl', html: `<span class="num" style="font-size:40px;color:${COL.lstmD}">${pct(FU.sample[0])}</span><div class="small">sampled</div>` });
+    const chips = ['curriculum + one-hot', `${FU.seeds} seeds`, `${FU.maps} new 8×8 maps`].map((label, i) => (
+      put(FL, 'div', { x: BX0 + [0, 252, 372][i], y: 880, html: `<span class="chip">${label}</span>` })
+    ));
 
     // ---- 9c: back to Fig. 1 — the LSTM's successful path, then the team
     const EL = document.createElement('div'); EL.className = 'layer'; front.append(EL);
@@ -90,15 +113,20 @@ export default {
       io(zone, T.P('9b', 0.15, 0.4), cOut, { dy: 20, blur: 0, s0: 1 });
       io(zk, T.P('9b', 0.2, 0.4), cOut, { dy: 6, blur: 0 });
       io(lab, T.P('9b', 0.25, 0.45), cOut, { dy: 6, blur: 0 });
-      const fIn = T.P('9b', 0.25, 0.4) * (1 - cOut);
-      svgVis(track, fIn); svgVis(tick, T.P('9b', 0.5, 0.6) * (1 - cOut));
-      const p1 = T.P('9b', 0.3, 0.55, ease.inOut), p2 = T.P('9b', 0.6, 0.85, ease.inOut);
-      svgVis(g1, fIn); g1.setAttribute('width', ((bx(FU.greedy[0]) - BX0) * p1).toFixed(1));
-      svgVis(g2, p2 > 0 ? 1 - cOut : 0); g2.setAttribute('width', ((bx(FU.sample[0]) - bx(FU.greedy[0])) * p2).toFixed(1));
-      io(vG, T.P('9b', 0.5, 0.65), cOut, { dy: 6, blur: 0 });
-      io(vS, T.P('9b', 0.8, 0.95), cOut, { dy: 0, dx: -6, blur: 0 });
+      svgVis(track, T.P('9b', 0.25, 0.4) * (1 - cOut));
+      trainingSegments.forEach(({ fill, label, width, start, end }) => {
+        const p = T.P('9b', start, end, ease.inOut);
+        svgVis(fill, p > 0 ? 1 - cOut : 0);
+        fill.setAttribute('width', (width * p).toFixed(1));
+        io(label, T.P('9b', end - 0.08, end + 0.03), cOut, { dy: 5, blur: 0 });
+      });
+      const p = T.P('9b', 0.73, 0.88, ease.inOut);
+      sampling.setAttribute('width', ((bx(FU.sample[0]) - oneHotX) * p).toFixed(1));
+      svgVis(sampling, p > 0 ? 1 - cOut : 0);
+      svgVis(join, T.P('9b', 0.76, 0.87) * (1 - cOut));
+      io(vG, T.P('9b', 0.68, 0.81), cOut, { dy: 6, blur: 0 });
+      io(vS, T.P('9b', 0.83, 0.95), cOut, { dy: 0, dx: -6, blur: 0 });
       chips.forEach((c, i) => io(c, T.P('9b', 0.6 + i * 0.08, 0.8 + i * 0.06), cOut, { dy: 6, blur: 0 }));
-      io(meaning, T.P('9b', 0.88, 1), cOut, { dy: 6 });
       // 9c
       const eIn = T.P('9c', 0.1, 0.4);
       io(W.el, eIn, 0, { dy: 12, blur: 4, s0: 1 });
