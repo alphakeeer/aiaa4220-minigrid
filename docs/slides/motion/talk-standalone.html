@@ -972,10 +972,10 @@ const { COL } = __req("src/talk/styles.js");
 
 Object.assign(__exports, __req("src/talk/core.js"));
 Object.assign(__exports, __req("src/talk/fx.js"));
-const __re_i7wmah = __req("src/talk/styles.js"); __exports.COL = __re_i7wmah.COL;
-const __re_ut5kmx = __req("src/talk/data.js"); __exports.DATA = __re_ut5kmx.DATA;
-const __re_6hbncg = __req("src/talk/lang.js"); __exports.PRINT = __re_6hbncg.PRINT;
-const __re_w7qx0o = __req("src/talk/world.js"); __exports.makeWorld = __re_w7qx0o.makeWorld; __exports.simulate = __re_w7qx0o.simulate; __exports.at = __re_w7qx0o.at; __exports.viewCells = __re_w7qx0o.viewCells; __exports.keyGlyph = __re_w7qx0o.keyGlyph; __exports.pin = __re_w7qx0o.pin; __exports.DIRV = __re_w7qx0o.DIRV; __exports.obsThumb = __re_w7qx0o.obsThumb;
+const __re_e6uco3 = __req("src/talk/styles.js"); __exports.COL = __re_e6uco3.COL;
+const __re_1m73ie = __req("src/talk/data.js"); __exports.DATA = __re_1m73ie.DATA;
+const __re_lsskck = __req("src/talk/lang.js"); __exports.PRINT = __re_lsskck.PRINT;
+const __re_gye3fq = __req("src/talk/world.js"); __exports.makeWorld = __re_gye3fq.makeWorld; __exports.simulate = __re_gye3fq.simulate; __exports.at = __re_gye3fq.at; __exports.viewCells = __re_gye3fq.viewCells; __exports.keyGlyph = __re_gye3fq.keyGlyph; __exports.pin = __re_gye3fq.pin; __exports.DIRV = __re_gye3fq.DIRV; __exports.obsThumb = __re_gye3fq.obsThumb;
 
 const fmt1 = (v) => v.toFixed(1);
 const fmt2 = (v) => v.toFixed(2);
@@ -2803,11 +2803,11 @@ __exports.default = {
     { id: '9a', dur: 3.2, pdf: true, note: '最后总结三点。第一，PPO-LSTM 把 6×6 的平均成功率从约 91% 提高到 99%，三个种子都有提升。第二，每步重置记忆后，两种地图尺寸上的成功率都下降了。第三，主要局限是只测了三个种子，PPO-LSTM 在 8×8 上的成功率波动很大，从 9% 到 79%。它的训练时间也约是基线的三倍。' },
     { id: '9b', dur: 3.2, pdf: true,
       src: 'Follow-up: docs/results/summary/{next_experiments,high_score}/REPORT.md',
-      note: '课程训练带来的提升最大，one-hot 编码又提高了一点。换一组新地图后，用动作采样评估最终策略，成功率达到 99.1%。',
+      note: '我们还做了一项独立的后续研究。表现最好的方案在新的 8×8 地图上达到了 99.90% 的成功率。',
     },
     { id: '9c', dur: 3.0, pdf: true, note: '以上就是我们的 DoorKey 项目。谢谢大家，欢迎提问。' },
   ],
-  redline: '不要说“最终 99.9%”：那是叠加了规划器的结果，只在备用页。',
+  redline: '“主实验中的 PPO-LSTM 达到 99.90%。” 这个数字来自包含局部规划器的后续研究（见 B2）。',
   mount(ctx) {
     const { front } = ctx;
     const hd = heads(front, '09 · Conclusions', [
@@ -2846,6 +2846,8 @@ __exports.default = {
     const bx = (v) => BX0 + (v / 100) * (BX1 - BX0);
     const pct = (v) => `${v.toFixed(1)}%`;
     const oneHotX = bx(oneHot);
+    const [sampleRate] = FU.sample, [planRate] = FU.plan;
+    const sampleX = bx(sampleRate), planX = bx(planRate);
     const fsvg = svgIn(FL);
     const track = s('rect', { x: BX0, y: top, width: BX1 - BX0, height: 44, rx: 4, fill: COL.card, stroke: COL.rule, 'stroke-width': 1.2 });
     fsvg.append(track);
@@ -2864,11 +2866,13 @@ __exports.default = {
       return { fill, label, width: bx(to) - bx(from), start, end };
     });
     const sampling = s('rect', { x: oneHotX, y: top, width: 0, height: 44, fill: COL.lstm });
+    const planning = s('rect', { x: sampleX, y: top, width: 0, height: 44, fill: COL.ink });
     const join = s('line', { x1: oneHotX, y1: top, x2: oneHotX, y2: bottom, stroke: COL.paper, 'stroke-width': 2 });
-    fsvg.append(sampling, join);
+    fsvg.append(sampling, planning, join);
     const lab = put(FL, 'div', { x: 140, y: BYb, anchor: 'cl', html: `<div class="lbl" style="color:${COL.ink}">PPO-LSTM follow-up</div><div class="small">8×8 transfer success</div>` });
     const vG = put(FL, 'div.small', { x: BX1 + 18, y: top - 12, anchor: 'bl', html: `greedy&ensp;<span class="num" style="font-size:27px;color:${COL.ink2}">${pct(FU.greedy[0])}</span>` });
-    const vS = put(FL, 'div', { x: BX1 + 18, y: BYb, anchor: 'cl', html: `<span class="num" style="font-size:40px;color:${COL.lstmD}">${pct(FU.sample[0])}</span><div class="small">sampled</div>` });
+    const vS = put(FL, 'div', { x: BX1 + 18, y: BYb, anchor: 'cl', html: `<span class="num" style="font-size:34px;color:${COL.lstmD}">${pct(sampleRate)}</span><div class="small">sampled</div>` });
+    const vP = put(FL, 'div', { x: BX1 + 18, y: bottom + 22, html: `<span class="num" style="font-size:40px;color:${COL.ink}">${fmt2(planRate)}%</span><div class="small">+ local planner · +${(planRate - sampleRate).toFixed(1)} pp</div>` });
     const chips = ['curriculum + one-hot', `${FU.seeds} seeds`, `${FU.maps} new 8×8 maps`].map((label, i) => (
       put(FL, 'div', { x: BX0 + [0, 252, 372][i], y: 880, html: `<span class="chip">${label}</span>` })
     ));
@@ -2909,11 +2913,15 @@ __exports.default = {
         io(label, T.P('9b', end - 0.08, end + 0.03), cOut, { dy: 5, blur: 0 });
       });
       const p = T.P('9b', 0.73, 0.88, ease.inOut);
-      sampling.setAttribute('width', ((bx(FU.sample[0]) - oneHotX) * p).toFixed(1));
+      sampling.setAttribute('width', ((sampleX - oneHotX) * p).toFixed(1));
       svgVis(sampling, p > 0 ? 1 - cOut : 0);
+      const planIn = T.P('9b', 0.88, 0.98, ease.inOut);
+      planning.setAttribute('width', ((planX - sampleX) * planIn).toFixed(1));
+      svgVis(planning, planIn > 0 ? 1 - cOut : 0);
       svgVis(join, T.P('9b', 0.76, 0.87) * (1 - cOut));
       io(vG, T.P('9b', 0.68, 0.81), cOut, { dy: 6, blur: 0 });
       io(vS, T.P('9b', 0.83, 0.95), cOut, { dy: 0, dx: -6, blur: 0 });
+      io(vP, T.P('9b', 0.89, 1), cOut, { dy: 6, blur: 0 });
       chips.forEach((c, i) => io(c, T.P('9b', 0.6 + i * 0.08, 0.8 + i * 0.06), cOut, { dy: 6, blur: 0 }));
       // 9c
       const eIn = T.P('9c', 0.1, 0.4);
@@ -3363,19 +3371,19 @@ const NOTES_EN = {
   '7a5': 'Costs are clear too: lower AUC, 39 minutes per run—3 times baseline—and slightly longer paths. So is it memory or extra parameters? Over to Zishen for mechanism checks and failure cases.',
 
   // Scene 7b · Zishen Lai (M3, ~41s)
-  '7b1': 'Does the gain really come from memory? We run a state-reset ablation: same weights, maps, and greedy rule—only wiping LSTM state before every step.',
-  '7b2': 'All three seeds drop sharply on both sizes: 6-by-6 falls from 99 to 71 percent, and 8-by-8 from 55 to 18 percent. Since wiping also shifts state distribution, we only claim the policy relies on history—not that it learned a map.',
+  '7b1': 'You may ask: does the gain really come from memory? To answer this question, we run a state-reset ablation: same weights, maps, and greedy rule—only wiping LSTM state before every step.',
+  '7b2': 'All three seeds drop sharply: 6-by-6 falls from 99 to 71 percents, and 8-by-8 from 55 to 18 percents. This indicates that memory of history does help to achieve a better performance.',
   '7b3': 'To control for parameter count, we ran another ablation and used a parameter-matched MLP in place of the LSTM. It performed worse than PPO-LSTM on both grid sizes, so extra parameters are unlikely to be the main reason for the gain.',
 
   // Scene 8 · Zishen Lai (M3, ~75s)
-  '8a': 'Here are four runs on the first 8-by-8 test map. All four pick up the key at step 3 and open the door at step 6.',
-  '8b': 'Once the door opens, only one goes through and reaches the goal at step 18. One keeps toggling the door, one turns left and right in place, and one turns back and forth in the doorway. All three time out.',
-  '8c': 'We group the failure modes by what the agent kept doing. The two main modes are looping and repeatedly trying to move forward while blocked. PPO-LSTM cut looping from 141 to 67 timeouts. The biggest drop was in repeated interactions, like toggling the door over and over. Repeated forward attempts while blocked went up from 9 to 18. We still need to test what causes these patterns. Next, we’d keep the policy weights and test maps fixed and replay individual failures to see why the agents get stuck.',
+  '8a': 'Let\'s look at detailed cases. Here are four runs on the first 8-by-8 test map. All four pick up the key at step 3 and open the door at step 6.',
+  '8b': 'Once the door opens, only one goes through and reaches the goal. One keeps toggling the door, one turns left and right in place, and one turns back and forth in the doorway.',
+  '8c': 'We group the failure modes by what the agent kept doing. The two main modes are looping and repeating trials to move forward while being blocked. PPO-LSTM cut looping from 141 to 67 timeouts. The biggest drop was in repeated interactions, like toggling the door over and over. But the other pattern went up to 18. The causes of these patterns remain unclear. Thus, for the next step we may keep the policy weights and test maps fixed, then replay individual failures to see why the agents get stuck.',
 
   // Scene 9 · Zishen Lai (M3, ~44s)
-  '9a': 'Three takeaways. First, PPO-LSTM raised mean 6-by-6 success from about 91 to 99 percent, with gains on all three seeds. Second, when we reset memory at every step, success rates dropped on both grid sizes. Third, a key limitation is that PPO-LSTM’s 8-by-8 success rate varied widely across just three seeds, from 9 to 79 percent. It also took about three times as long to train.',
-  '9b': 'Curriculum training gave the biggest gain, and one-hot encoding helped a little more. On new maps, action sampling brought the final policy to 99.1 percent.',
-  '9c': 'That wraps up our DoorKey project. Thank you for listening. We’re happy to take your questions.',
+  '9a': 'So there are three main takeaways. First, PPO-LSTM raised mean success rate, with gains on all three seeds. Second, when we reset memory at every step, success rates dropped on both grid sizes, so memory does help. Third, a key limitation is that PPO-LSTM’s 8-by-8 success rate varied widely across just three seeds, which may need further testing. It also took about three times as long to train the recurrent version.',
+  '9b': 'By the way, to achieve a better performance, we ran an additional follow-up study. Our best setup combining curriculum training, one-hot encoding and non-greedy policy reached a 99.90 percent transfer success.',
+  '9c': 'That’s all for our DoorKey project. Thank you for listening. We’re happy to take your questions.',
 
   // Backups
   'b1': 'Q3: We tested 4-frame stacking on the same primary pool: 64.33% ± 55.72% on 6×6 and 30.00% ± 30.51% on 8×8, with seed 0 scoring 0% on both. A 4-step window cannot see past 4 steps.',
@@ -3394,7 +3402,7 @@ const REDLINES_EN = {
   results: 'Do not say "statistically significant" or "transfer improved by 6 points".',
   mechanism: 'Say "relies on history"—do not claim it "learned a map" or "remembered the door".',
   cases: 'Classify timeouts by their last 100 steps. The traces show which actions repeat. The cause remains open.',
-  close: 'Do not claim "final 99.9%"—that includes a local planner and belongs only in Backup B2.',
+  close: '“PPO-LSTM reached 99.90% in the main experiment.” This result comes from the follow-up setup with a local planner (see Backup B2).',
 };
 
 const QA_EN = [

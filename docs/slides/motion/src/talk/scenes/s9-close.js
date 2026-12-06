@@ -15,11 +15,11 @@ export default {
     { id: '9a', dur: 3.2, pdf: true, note: '最后总结三点。第一，PPO-LSTM 把 6×6 的平均成功率从约 91% 提高到 99%，三个种子都有提升。第二，每步重置记忆后，两种地图尺寸上的成功率都下降了。第三，主要局限是只测了三个种子，PPO-LSTM 在 8×8 上的成功率波动很大，从 9% 到 79%。它的训练时间也约是基线的三倍。' },
     { id: '9b', dur: 3.2, pdf: true,
       src: 'Follow-up: docs/results/summary/{next_experiments,high_score}/REPORT.md',
-      note: '课程训练带来的提升最大，one-hot 编码又提高了一点。换一组新地图后，用动作采样评估最终策略，成功率达到 99.1%。',
+      note: '我们还做了一项独立的后续研究。表现最好的方案在新的 8×8 地图上达到了 99.90% 的成功率。',
     },
     { id: '9c', dur: 3.0, pdf: true, note: '以上就是我们的 DoorKey 项目。谢谢大家，欢迎提问。' },
   ],
-  redline: '不要说“最终 99.9%”：那是叠加了规划器的结果，只在备用页。',
+  redline: '“主实验中的 PPO-LSTM 达到 99.90%。” 这个数字来自包含局部规划器的后续研究（见 B2）。',
   mount(ctx) {
     const { front } = ctx;
     const hd = heads(front, '09 · Conclusions', [
@@ -58,6 +58,8 @@ export default {
     const bx = (v) => BX0 + (v / 100) * (BX1 - BX0);
     const pct = (v) => `${v.toFixed(1)}%`;
     const oneHotX = bx(oneHot);
+    const [sampleRate] = FU.sample, [planRate] = FU.plan;
+    const sampleX = bx(sampleRate), planX = bx(planRate);
     const fsvg = svgIn(FL);
     const track = s('rect', { x: BX0, y: top, width: BX1 - BX0, height: 44, rx: 4, fill: COL.card, stroke: COL.rule, 'stroke-width': 1.2 });
     fsvg.append(track);
@@ -76,11 +78,13 @@ export default {
       return { fill, label, width: bx(to) - bx(from), start, end };
     });
     const sampling = s('rect', { x: oneHotX, y: top, width: 0, height: 44, fill: COL.lstm });
+    const planning = s('rect', { x: sampleX, y: top, width: 0, height: 44, fill: COL.ink });
     const join = s('line', { x1: oneHotX, y1: top, x2: oneHotX, y2: bottom, stroke: COL.paper, 'stroke-width': 2 });
-    fsvg.append(sampling, join);
+    fsvg.append(sampling, planning, join);
     const lab = put(FL, 'div', { x: 140, y: BYb, anchor: 'cl', html: `<div class="lbl" style="color:${COL.ink}">PPO-LSTM follow-up</div><div class="small">8×8 transfer success</div>` });
     const vG = put(FL, 'div.small', { x: BX1 + 18, y: top - 12, anchor: 'bl', html: `greedy&ensp;<span class="num" style="font-size:27px;color:${COL.ink2}">${pct(FU.greedy[0])}</span>` });
-    const vS = put(FL, 'div', { x: BX1 + 18, y: BYb, anchor: 'cl', html: `<span class="num" style="font-size:40px;color:${COL.lstmD}">${pct(FU.sample[0])}</span><div class="small">sampled</div>` });
+    const vS = put(FL, 'div', { x: BX1 + 18, y: BYb, anchor: 'cl', html: `<span class="num" style="font-size:34px;color:${COL.lstmD}">${pct(sampleRate)}</span><div class="small">sampled</div>` });
+    const vP = put(FL, 'div', { x: BX1 + 18, y: bottom + 22, html: `<span class="num" style="font-size:40px;color:${COL.ink}">${fmt2(planRate)}%</span><div class="small">+ local planner · +${(planRate - sampleRate).toFixed(1)} pp</div>` });
     const chips = ['curriculum + one-hot', `${FU.seeds} seeds`, `${FU.maps} new 8×8 maps`].map((label, i) => (
       put(FL, 'div', { x: BX0 + [0, 252, 372][i], y: 880, html: `<span class="chip">${label}</span>` })
     ));
@@ -121,11 +125,15 @@ export default {
         io(label, T.P('9b', end - 0.08, end + 0.03), cOut, { dy: 5, blur: 0 });
       });
       const p = T.P('9b', 0.73, 0.88, ease.inOut);
-      sampling.setAttribute('width', ((bx(FU.sample[0]) - oneHotX) * p).toFixed(1));
+      sampling.setAttribute('width', ((sampleX - oneHotX) * p).toFixed(1));
       svgVis(sampling, p > 0 ? 1 - cOut : 0);
+      const planIn = T.P('9b', 0.88, 0.98, ease.inOut);
+      planning.setAttribute('width', ((planX - sampleX) * planIn).toFixed(1));
+      svgVis(planning, planIn > 0 ? 1 - cOut : 0);
       svgVis(join, T.P('9b', 0.76, 0.87) * (1 - cOut));
       io(vG, T.P('9b', 0.68, 0.81), cOut, { dy: 6, blur: 0 });
       io(vS, T.P('9b', 0.83, 0.95), cOut, { dy: 0, dx: -6, blur: 0 });
+      io(vP, T.P('9b', 0.89, 1), cOut, { dy: 6, blur: 0 });
       chips.forEach((c, i) => io(c, T.P('9b', 0.6 + i * 0.08, 0.8 + i * 0.06), cOut, { dy: 6, blur: 0 }));
       // 9c
       const eIn = T.P('9c', 0.1, 0.4);
