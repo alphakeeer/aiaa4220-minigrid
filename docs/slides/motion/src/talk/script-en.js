@@ -30,16 +30,16 @@ export const NOTES_EN = {
   '5c': 'To isolate memory, everything else stays locked. Only two things change: sequence training via RecurrentPPO, and parameters rise from 167k to 431k—tested in Scene 7b.',
 
   // Scene 6 · Zebin Chen (M2, ~42s)
-  '6a': 'How do we compare fairly? Follow seed zero: both train for 1M steps, then face the same 6-by-6 and unseen 8-by-8 maps under one greedy evaluator; seeds 1 and 2 repeat this.',
-  '6b': 'Which checkpoint goes to the test? PPO seed zero peaked at 98 percent at 550k, ending at 89. To avoid cherry-picking, we fixed the rule: only the final weights enter the test.',
-  '6c': 'Each seed’s 100 test episodes collapse into one rate—98, 92, and 82 percent for PPO. Since one model’s episodes share weights, we take mean and SD across those three seeds.',
+  '6a': 'How do we compare fairly? Follow seed zero: both train 1M steps, then face the same 6-by-6 and unseen 8-by-8 maps greedily; seeds 1 and 2 match.',
+  '6b': 'Which checkpoint? Seed zero peaked at 98 percent at 550k, ending at 89. To avoid cherry-picking, we fixed the rule: only the final weights go to test.',
+  '6c': 'Each seed’s 100 episodes give one rate—98, 92, 82. Since one model’s runs share weights, we take mean and SD across three seeds.',
 
   // Scene 7a · Zebin Chen (M2, ~56s)
-  '7a1': 'Here are the 6-by-6 dev curves with one-SD bands. Blue PPO climbs faster early but fluctuates; orange LSTM starts slower yet finishes higher and steadier.',
-  '7a2': 'On the mean curve, PPO hits 80 percent at 350k steps, versus 450k for LSTM.',
-  '7a3': 'On final 6-by-6, LSTM scores 100, 98, and 100 percent—up 2, 6, and 18 points, from 91 to 99. All three improve, supporting our hypothesis—though with n equals 3, no significance claim.',
-  '7a4': 'On unseen 8-by-8, gains break down: two seeds hit 76 and 79 percent, yet seed 2 drops from 58 to 9, SD near 40—transfer is not reliable.',
-  '7a5': 'Costs are clear too: lower AUC, 39 minutes per run—3 times baseline—and slightly longer paths. So is it memory or extra parameters? Over to Zishen for mechanism checks and failure cases.',
+  '7a1': 'Here are the 6-by-6 dev curves with one-SD bands. Blue PPO climbs faster early but fluctuates; orange LSTM starts slower, ending higher and steadier.',
+  '7a2': 'Mean curve hits 80 percent at 350k steps for PPO, 450k for LSTM.',
+  '7a3': 'On final 6-by-6, all three seeds rise by 2 to 18 points, from about 91 to 99 percent—supporting our hypothesis, though with n equals 3, no significance claim.',
+  '7a4': 'On unseen 8-by-8, two seeds reach the upper 70s, yet seed 2 drops to 9, SD near 40—transfer isn’t reliable.',
+  '7a5': 'Costs are clear: lower AUC, 39 minutes—3 times baseline—and slightly longer paths. Memory or extra parameters? Over to Zishen for mechanism checks.',
 
   // Scene 7b · Zishen Lai (M3, ~41s)
   '7b1': 'You may ask: does the gain really come from memory? To answer this question, we run a state-reset ablation: same weights, maps, and greedy rule—only wiping LSTM state before every step.',

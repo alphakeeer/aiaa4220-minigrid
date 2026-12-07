@@ -16,11 +16,11 @@ export default {
   id: 'results', chapter: 'a2', speaker: 'M2', budget: 56,
   src: '<b>Fig. 7</b> docs/results/raw/memory_primary/*/evaluation.csv · dev curves: 100 dev maps per point, mean ± sample SD over 3 seeds (thin lines: single seeds) · final test: 100 fixed maps per size, greedy',
   beats: [
-    { id: '7a1', dur: 3.8, pdf: true, note: '看 6×6 开发曲线。蓝线基线涨得快但后期在晃；橙线 LSTM 起步慢，后半程更高更稳，阴影是三种子标准差。' },
-    { id: '7a2', dur: 2.2, note: '均值首次过 80%，基线 35 万步，LSTM 晚 10 万步到 45 万步。' },
-    { id: '7a3', dur: 3.6, pdf: true, note: '最终 6×6 测试，LSTM 拿了 100%、98%、100%，比对应基线高 2、6、18 个点，均值约 91% 到 99%。全涨支持假设，但仅 3 种子不做显著性结论。' },
-    { id: '7a4', dur: 2.8, pdf: true, note: '换到未见 8×8 就不同了：前两颗到 76%、79%，看第三列种子 2 从 58% 掉到 9%，标准差近 40，迁移并不稳定。' },
-    { id: '7a5', dur: 3.0, pdf: true, strap: 'M3', note: '代价也明确：AUC 更低，单次训练近 39 分钟是基线 3 倍，路径略长。那提升到底靠记忆还是参数多？（交棒）请 Zishen 做机制检验和失败分析。' },
+    { id: '7a1', dur: 3.8, pdf: true, note: '看 6×6 开发曲线：蓝线基线涨得快但后期在晃，橙线 LSTM 起步慢，最后更高更稳。' },
+    { id: '7a2', dur: 2.2, note: '均值首次到 80%，基线 35 万步，LSTM 45 万步。' },
+    { id: '7a3', dur: 3.6, pdf: true, note: '最终 6×6，LSTM 三颗种子全涨 2 到 18 个点，均值约 91% 到 99%，支持假设——但 n 等于 3，不做显著性结论。' },
+    { id: '7a4', dur: 2.8, pdf: true, note: '换到未见 8×8，两颗涨到近八成，可种子 2 跌到 9%，标准差近 40，迁移不稳定。' },
+    { id: '7a5', dur: 3.0, pdf: true, strap: 'M3', note: '代价也明确：AUC 更低，训练 39 分钟是基线 3 倍，路径略长。那提升靠记忆还是参数多？（交棒）请 Zishen 做机制检验。' },
   ],
   redline: '不要说“显著提升”，也不要说“迁移提升了 6 个点”。',
   mount(ctx) {

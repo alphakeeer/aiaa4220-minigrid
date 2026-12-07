@@ -11,9 +11,9 @@ export default {
   id: 'protocol', chapter: 'a2', speaker: 'M2', budget: 42,
   src: '<b>Fig. 6</b> docs/EXPERIMENT_PROTOCOL.md · memory_primary/baseline_seed*/{learning_curve,evaluation}.csv — development maps 1,000,000–1,000,099 · final maps 2,000,000–2,000,099 per size · sample SD over training seeds',
   beats: [
-    { id: '6a', dur: 2.8, note: '改完怎么公平比较？看种子 0：两边各训 100 万步，同套代码在固定 6×6 和未见 8×8 上贪心评测，种子 1、2 照搬。' },
-    { id: '6b', dur: 3.2, pdf: true, note: '选哪个检查点？看基线种子 0 开发曲线：55 万步飙到 98%，100 万步是 89%。为防挑分，我们事先定死只测最后的权重。' },
-    { id: '6c', dur: 3.2, pdf: true, note: '最终测试里，每种子 100 局收成一个成功率——基线是 98%、92%、82%。同模型 100 局不独立，我们跨这 3 个种子算均值和标准差。' },
+    { id: '6a', dur: 2.8, note: '怎么比得公平？看种子 0：两边各训 100 万步，同套代码在固定 6×6 和未见 8×8 上贪心评测，种子 1、2 照搬。' },
+    { id: '6b', dur: 3.2, pdf: true, note: '用哪个模型？种子 0 在 55 万步飙到 98%，终点是 89%。为防挑分，我们事先定死只测最终权重。' },
+    { id: '6c', dur: 3.2, pdf: true, note: '最终测试每种子 100 局收成一个率——98%、92%、82%。同模型不独立，我们跨 3 个种子算均值和标准差。' },
   ],
   redline: '误差描述三次训练之间的差异。55 万步的 98% 来自开发图，种子 0 最终的 98% 来自测试图。',
   mount({ front, next }) {
